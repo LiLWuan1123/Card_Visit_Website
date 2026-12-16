@@ -22,6 +22,9 @@ from app.core.security import (
 from app.db.ids import uuid7
 from app.modules.users.models import LoginHistory, User, UserSession
 
+# Trong khoảng này, gửi lại refresh token liền trước ⇒ 409 REFRESH_RACE thay vì thu hồi phiên.
+ROTATION_GRACE_SECONDS = 15
+
 
 class LoginRejected(AppError):
     status_code = 401
@@ -142,7 +145,19 @@ async def refresh(db: AsyncSession, token: str) -> tuple[User, str, str]:
     session = await db.get(UserSession, session_id, with_for_update=True)
     if session is None or session.revoked_at is not None or session.expires_at <= _now():
         raise invalid
-    if session.refresh_token_hash != hash_token(token):
+    presented = hash_token(token)
+    if session.refresh_token_hash != presented:
+        if (
+            session.previous_token_hash == presented
+            and session.rotated_at is not None
+            and _now() - session.rotated_at <= timedelta(seconds=ROTATION_GRACE_SECONDS)
+        ):
+            # Một tab khác vừa xoay vòng; trình duyệt đã có cookie mới, client thử lại.
+            raise AppError(
+                "Phiên vừa được làm mới ở tab khác, vui lòng thử lại",
+                code="REFRESH_RACE",
+                status_code=409,
+            )
         session.revoked_at = _now()
         await db.commit()
         raise UnauthorizedError(
@@ -156,6 +171,8 @@ async def refresh(db: AsyncSession, token: str) -> tuple[User, str, str]:
         raise invalid
 
     new_token, new_hash = new_refresh_token(session.id)
+    session.previous_token_hash = session.refresh_token_hash
+    session.rotated_at = _now()
     session.refresh_token_hash = new_hash
     session.expires_at = _now() + timedelta(days=settings.refresh_token_days)
     return user, create_access_token(user.id, session.id, user.token_version), new_token

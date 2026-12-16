@@ -66,6 +66,10 @@ class UserSession(UUIDPkMixin, TimestampMixin, Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip_address: Mapped[str | None] = mapped_column(INET)
     user_agent: Mapped[str | None] = mapped_column(String(500))
+    # Hash refresh token liền trước + lúc xoay vòng: token cũ gửi lại trong vài giây
+    # (2 tab refresh cùng lúc) không bị coi là đánh cắp.
+    previous_token_hash: Mapped[str | None] = mapped_column(String(128))
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class LoginHistory(CreatedAtMixin, Base):

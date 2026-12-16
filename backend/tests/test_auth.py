@@ -1,8 +1,10 @@
 """Đăng nhập, refresh xoay vòng, đăng xuất, khóa tài khoản, bắt đổi mật khẩu."""
 
-from sqlalchemy import select
+from datetime import timedelta
 
-from app.db.models import LoginHistory, User
+from sqlalchemy import func, select, update
+
+from app.db.models import LoginHistory, User, UserSession
 from app.db.session import SessionLocal
 from tests.factories import PASSWORD, create_user, login, suffix
 
@@ -82,7 +84,25 @@ async def test_refresh_rotates_and_detects_reuse(make_client):
     new_cookie = c.cookies.get("dbc_refresh")
     assert new_cookie and new_cookie != old_cookie
 
-    # Kẻ gian dùng lại refresh token cũ ⇒ phiên bị thu hồi, cả token mới cũng hết hiệu lực.
+    # Gửi lại token cũ ngay sau khi xoay vòng (2 tab cùng refresh) ⇒ 409, phiên vẫn sống.
+    other_tab = make_client()
+    other_tab.cookies.set("dbc_refresh", old_cookie)
+    race = await other_tab.post(f"{API}/auth/refresh")
+    assert (race.status_code, race.json()["error"]["code"]) == (409, "REFRESH_RACE")
+    assert (
+        await c.get(
+            f"{API}/auth/me", headers={"Authorization": f"Bearer {r1.json()['access_token']}"}
+        )
+    ).status_code == 200
+
+    # Hết thời gian ân hạn mà token cũ vẫn bị dùng lại ⇒ coi là bị đánh cắp, thu hồi phiên.
+    async with SessionLocal() as db:
+        await db.execute(
+            update(UserSession)
+            .values(rotated_at=func.now() - timedelta(minutes=5))
+            .where(UserSession.user_id == user.id)
+        )
+        await db.commit()
     thief = make_client()
     thief.cookies.set("dbc_refresh", old_cookie)
     r2 = await thief.post(f"{API}/auth/refresh")

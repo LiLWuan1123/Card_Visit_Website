@@ -18,8 +18,8 @@ Thiết kế chi tiết (kiến trúc, ERD, API, phân quyền, workflow) nằm 
 | Đợt | Nội dung | Trạng thái |
 |-----|----------|-----------|
 | 1 | Phân tích, kiến trúc, ERD | ✅ `docs/` |
-| 2 | Dựng project, Docker, database | ✅ bộ khung này |
-| 3 | Đăng nhập, phân quyền, công ty, nhân viên | ⏳ |
+| 2 | Dựng project, Docker, database | ✅ |
+| 3 | Đăng nhập, phân quyền, công ty, nhân viên | ✅ |
 | 4 | Hồ sơ, lịch sử phiên bản | ⏳ |
 | 5 | QR, trang công khai | ⏳ |
 | 6 | Mẫu, xem trước, PDF, in hàng loạt | ⏳ |
@@ -31,7 +31,19 @@ log JSON có `request_id`; định dạng lỗi thống nhất; worker ARQ với
 khung i18n vi/en; layout dashboard; trang đăng nhập, quên mật khẩu, danh thiếp công khai ở dạng khung;
 12 test tự động cho health, định dạng lỗi và các ràng buộc DB quan trọng.
 
-**Chưa có (theo kế hoạch):** đăng nhập thật, phân quyền, CRUD (Đợt 3 trở đi).
+**Đợt 3 có:** đăng nhập / đăng xuất / đăng xuất mọi thiết bị, refresh token xoay vòng (cookie httpOnly) có phát hiện
+dùng lại, khóa tạm sau 10 lần sai mật khẩu, giới hạn tần suất đăng nhập theo IP (Redis), lịch sử đăng nhập;
+Super Admin đặt lại mật khẩu hộ (mật khẩu tạm hiển thị 1 lần) và người dùng bị bắt tạo mật khẩu mới (API trả 423
+cho tới khi đổi); email đăng nhập chỉ Super Admin đổi; khóa / vô hiệu hóa / đổi email / reset ⇒ thu hồi mọi phiên ngay.
+RBAC ở backend với 2 vai trò (Super Admin, Nhân viên), công ty đang làm việc qua header `X-Company-Id`.
+Quản lý công ty (thông tin, logo, màu thương hiệu, ngừng/kích hoạt), phòng ban (dạng cây), chức danh, thương hiệu,
+tài khoản, nhân viên (tạo tài khoản mới hoặc liên kết tài khoản có sẵn vào nhiều công ty), vai trò/quyền,
+nhật ký hoạt động, upload ảnh. Đổi phòng ban/chức danh/mã NV/tên công ty ⇒ danh thiếp tự có phiên bản mới
+(`ORG_SYNC`). Giao diện tiếng Việt mặc định, có tiếng Anh. 46 test backend (phân quyền, truy cập chéo công ty,
+luồng đăng nhập).
+
+**Chưa có (theo kế hoạch):** hồ sơ danh thiếp (Đợt 4), QR + trang công khai + báo cáo + cài đặt hệ thống (Đợt 5),
+mẫu + PDF (Đợt 6).
 
 ## Chạy nhanh (môi trường dev)
 
@@ -45,7 +57,7 @@ docker compose exec backend python -m scripts.seed   # tạo Super Admin + dữ 
 
 | Địa chỉ | Nội dung |
 |---------|----------|
-| http://localhost:3000 | Frontend (tự chuyển tới `/vi/dashboard`) |
+| http://localhost:3000 | Frontend (chưa đăng nhập ⇒ `/vi/login`; tài khoản lấy từ `SEED_SUPERADMIN_*` / `SEED_DEMO_PASSWORD`) |
 | http://localhost:3000/en/dashboard | Giao diện tiếng Anh |
 | http://localhost:8000/api/docs | Swagger UI |
 | http://localhost:8000/api/v1/health | Kiểm tra API + DB + Redis + phiên bản migration |
@@ -177,3 +189,35 @@ Những điểm hiện thực hóa thiết kế Đợt 1, không đổi nghiệp
 6. **Quyền mặc định của vai trò `EMPLOYEE`**: `profile.own.create`, `profile.own.edit`, `qr.view_own`, `template.use`.
    `export.own` ("theo cấu hình") chưa gán, sẽ quyết định ở Đợt 6.
 7. Job xóa IP lượt quét chạy 02:30 giờ Việt Nam hằng ngày, giữ lại bản ghi để vẫn đếm được số lượt.
+
+## Đăng nhập và phân quyền (Đợt 3)
+
+| Thành phần | Cách làm |
+|------------|----------|
+| Mật khẩu | Argon2id; tối thiểu 8 ký tự, có chữ và số. Mật khẩu tạm 12 ký tự, chỉ trả về 1 lần |
+| Access token | JWT HS256 15 phút, chỉ giữ trong bộ nhớ trình duyệt; mỗi request kiểm tra lại user, `token_version` và phiên trong DB |
+| Refresh token | Cookie `dbc_refresh` (httpOnly, SameSite=Strict, Secure ở production), 14 ngày, xoay vòng mỗi lần refresh; DB chỉ lưu SHA-256 |
+| Phát hiện dùng lại | Token cũ gửi lại sau 15 giây ⇒ thu hồi phiên (`REFRESH_TOKEN_REUSED`). Trong 15 giây ⇒ 409 `REFRESH_RACE` (2 tab refresh cùng lúc), client tự thử lại |
+| Chống dò mật khẩu | 10 lần sai liên tiếp ⇒ khóa tạm 15 phút; tối đa 20 lần gọi `/auth/login` mỗi phút mỗi IP |
+| Bắt đổi mật khẩu | `must_change_password` ⇒ mọi API trừ `/auth/me`, `/auth/change-password`, `/auth/logout*` trả 423 |
+| Phân quyền | Super Admin (cờ `users.is_super_admin`) gọi được mọi API quản trị; Nhân viên nhận 403. Đường dẫn trộn ID công ty khác ⇒ 404 |
+| Công ty đang làm việc | Header `X-Company-Id`; Nhân viên chỉ chọn công ty còn làm việc (khác ⇒ 403 `COMPANY_ACCESS_DENIED`) |
+| Frontend | `proxy.ts` chuyển trang dashboard về `/login` khi chưa có cookie phiên (kiểm tra lạc quan); quyền thật luôn do backend quyết |
+
+Cấu hình thêm (đều có mặc định, xem `backend/app/core/config.py`): `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`,
+`LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES`, `LOGIN_RATE_LIMIT_PER_MINUTE`, `MAX_UPLOAD_MB`.
+Ở production, backend **từ chối khởi động** nếu `SECRET_KEY` ngắn hơn 32 ký tự hoặc còn giá trị mẫu `change-me...`.
+
+### Ghi chú thiết kế phát sinh ở Đợt 3
+
+1. Migration `0002_session_rotation` thêm `user_sessions.previous_token_hash`, `rotated_at` để phân biệt
+   "2 tab refresh cùng lúc" với "refresh token bị đánh cắp".
+2. `POST /auth/logout` dựa vào cookie refresh (không cần access token còn hạn) để luôn đăng xuất được.
+3. Email chỉ đổi qua `PATCH /users/{id}/email`; `PATCH /users/{id}` và `PATCH /auth/me` từ chối trường `email` (422).
+4. Super Admin không tự khóa / tự bỏ quyền của mình được, và hệ thống luôn còn ≥ 1 Super Admin (409 `LAST_SUPER_ADMIN`).
+5. Đổi phòng ban/chức danh/mã NV của nhân viên, hoặc tên/tên hiển thị/địa chỉ công ty, tên phòng ban/chức danh/thương
+   hiệu ⇒ hồ sơ liên quan có phiên bản mới `ORG_SYNC` (chỉ khi nhóm `business` thật sự đổi).
+6. Nhân viên `TERMINATED` mất quyền ở công ty đó (không chọn được công ty, không thấy trong `/auth/me`); công ty
+   `INACTIVE` bị ẩn với nhân viên. Xử lý QR/hồ sơ khi nghỉ việc (offboard) làm ở Đợt 4–5.
+7. Màn hình "Cài đặt hệ thống" (thời gian lưu IP, giới hạn upload) chuyển sang Đợt 5 cùng báo cáo QR; hiện cấu hình
+   qua biến môi trường.
