@@ -25,6 +25,8 @@ class ProfileCreate(BaseModel):
     # Chỉ Super Admin: tạo hộ nhân viên. Bỏ trống ⇒ tạo cho chính mình.
     user_id: uuid.UUID | None = None
     brand_id: uuid.UUID | None = None
+    # Mẫu danh thiếp (version mới nhất của một mẫu công ty được dùng). Bỏ trống ⇒ mẫu mặc định.
+    template_version_id: uuid.UUID | None = None
     data: ProfileData
     change_note: str | None = Field(None, max_length=500)
 
@@ -34,8 +36,32 @@ class ProfileUpdate(BaseModel):
 
     lock_version: int
     brand_id: uuid.UUID | None = None
+    # Không gửi ⇒ giữ mẫu hiện tại.
+    template_version_id: uuid.UUID | None = None
     data: ProfileData
     change_note: str | None = Field(None, max_length=500)
+
+
+class TemplateChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lock_version: int
+    template_version_id: uuid.UUID
+    change_note: str | None = Field(None, max_length=500)
+
+
+class ProfileTemplateInfo(BaseModel):
+    """Mẫu hồ sơ đang dùng. `is_default`: hồ sơ chưa chọn mẫu, dùng mẫu mặc định công ty."""
+
+    template_id: uuid.UUID
+    template_name: str
+    template_status: str
+    version_id: uuid.UUID
+    version_number: int
+    is_default: bool
+    # Mẫu đã có version mới hơn (hồ sơ vẫn giữ version cũ cho tới khi đổi).
+    latest_version_id: uuid.UUID | None
+    latest_version_number: int | None
 
 
 class ProfileSettingsUpdate(BaseModel):
@@ -111,6 +137,9 @@ class ProfileDetail(ProfileSummary):
     lock_version: int
     created_at: datetime
     can_edit: bool
+    can_change_template: bool
+    can_download_pdf: bool
+    template: ProfileTemplateInfo | None
     current_version: VersionDetail | None
 
 

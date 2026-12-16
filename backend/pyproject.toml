@@ -1,6 +1,6 @@
 [project]
 name = "dbc-backend"
-version = "0.5.0"
+version = "0.6.0"
 description = "Digital Business Card - API (FastAPI)"
 requires-python = ">=3.12"
 dependencies = [
@@ -20,6 +20,9 @@ dependencies = [
     "pyjwt>=2.10",
     "python-multipart>=0.0.20",
     "segno>=1.6",
+    "jinja2>=3.1",
+    "playwright>=1.50",
+    "pypdf>=5",
 ]
 
 [project.optional-dependencies]
@@ -53,3 +56,5 @@ ignore = ["B008"]  # Depends(...) trong tham số mặc định là cách dùng 
 
 [tool.ruff.lint.per-file-ignores]
 "migrations/versions/*" = ["E501"]
+# CSS/HTML mẫu danh thiếp nhúng trong chuỗi.
+"app/rendering/card.py" = ["E501"]

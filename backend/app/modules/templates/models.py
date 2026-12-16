@@ -1,15 +1,18 @@
-"""Mẫu danh thiếp (chung hoặc riêng công ty) và phiên bản mẫu (Đợt 6 dùng)."""
+"""Mẫu danh thiếp (chung hoặc riêng công ty) và phiên bản mẫu."""
 
 import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -49,13 +52,29 @@ class CardTemplate(UUIDPkMixin, TimestampMixin, Base):
         ),
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="DRAFT")
+    description: Mapped[str | None] = mapped_column(String(500))
+    # Mẫu chung: True = mọi công ty dùng được; False = chỉ công ty được cấp (grants).
+    available_to_all: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
 
 
 class CardTemplateVersion(UUIDPkMixin, CreatedAtMixin, Base):
     """Bất biến sau khi published_at được đặt."""
 
     __tablename__ = "card_template_versions"
-    __table_args__ = (UniqueConstraint("template_id", "version_number"),)
+    __table_args__ = (
+        UniqueConstraint("template_id", "version_number"),
+        # Mỗi mẫu tối đa 1 bản nháp.
+        Index(
+            "uq_card_template_versions_one_draft",
+            "template_id",
+            unique=True,
+            postgresql_where=text("published_at IS NULL"),
+        ),
+    )
 
     template_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("card_templates.id"), nullable=False
@@ -66,6 +85,8 @@ class CardTemplateVersion(UUIDPkMixin, CreatedAtMixin, Base):
     qr_config: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
     preview_image_path: Mapped[str | None] = mapped_column(String(500))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    change_note: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
 
 
 class CompanyTemplateGrant(CreatedAtMixin, Base):

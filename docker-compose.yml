@@ -12,6 +12,8 @@ x-backend-env: &backend-env
   CORS_ORIGINS: ${CORS_ORIGINS:-[]}
   QR_SCAN_IP_RETENTION_MONTHS: ${QR_SCAN_IP_RETENTION_MONTHS:-12}
   PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost}
+  EXPORT_CHUNK_SIZE: ${EXPORT_CHUNK_SIZE:-50}
+  EXPORT_MAX_PROFILES: ${EXPORT_MAX_PROFILES:-1000}
   ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
   REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-14}
   LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-10}
@@ -61,6 +63,7 @@ services:
       RUN_MIGRATIONS: "true"
     volumes:
       - media:/app/media
+      - private:/app/private
     depends_on:
       db:
         condition: service_healthy
@@ -82,6 +85,7 @@ services:
       <<: *backend-env
     volumes:
       - media:/app/media
+      - private:/app/private
     depends_on:
       backend:
         condition: service_healthy
@@ -100,3 +104,5 @@ volumes:
   pgdata:
   redisdata:
   media:
+  # File PDF xuất ra (dữ liệu cá nhân): không phục vụ công khai, chỉ tải qua API.
+  private:

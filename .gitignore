@@ -13,6 +13,7 @@ venv/
 .ruff_cache/
 build/
 backend/media/
+backend/private/
 
 # Node / Next.js
 node_modules/

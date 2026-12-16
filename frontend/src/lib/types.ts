@@ -254,7 +254,21 @@ export type ProfileDetail = ProfileSummary & {
   lock_version: number;
   created_at: string;
   can_edit: boolean;
+  can_change_template: boolean;
+  can_download_pdf: boolean;
+  template: ProfileTemplateInfo | null;
   current_version: VersionDetail | null;
+};
+
+export type ProfileTemplateInfo = {
+  template_id: string;
+  template_name: string;
+  template_status: TemplateStatus;
+  version_id: string;
+  version_number: number;
+  is_default: boolean; // hồ sơ chưa chọn mẫu ⇒ theo mẫu mặc định công ty
+  latest_version_id: string | null; // mẫu đã có version mới hơn
+  latest_version_number: number | null;
 };
 
 export type ProfileOption = {
@@ -375,4 +389,170 @@ export type PublicCardResponse = {
     message: string | null;
   } | null;
   support_contact: string | null;
+};
+
+// ---------------------------------------------------------------- Đợt 6: mẫu, in ấn, báo cáo
+
+export type TemplateStatus = "DRAFT" | "ACTIVE" | "RETIRED";
+export type TemplateScope = "SYSTEM" | "COMPANY";
+export type FrontLayout = "classic" | "centered" | "band" | "split";
+export type BackLayout = "qr_right" | "qr_center" | "logo_center";
+
+export type SideConfig = {
+  background: string;
+  text_color: string;
+  accent_color: string;
+  muted_color: string;
+  font_family: "sans" | "serif";
+  show_logo: boolean;
+  show_avatar: boolean;
+  border: boolean;
+  fields: string[];
+};
+
+export type TemplateConfig = {
+  front: SideConfig & { layout: FrontLayout };
+  back: SideConfig & { layout: BackLayout };
+  qr: { side: "front" | "back"; size_mm: number; dark_color: string; light_color: string; caption: string | null };
+};
+
+export type TemplateVersionBrief = { id: string; version_number: number; published_at: string | null };
+
+export type TemplateVersion = TemplateVersionBrief & {
+  template_id: string;
+  config: TemplateConfig;
+  change_note: string | null;
+  created_at: string;
+  created_by_name: string | null;
+  is_current: boolean;
+  profile_count: number;
+};
+
+export type CardTemplate = {
+  id: string;
+  scope: TemplateScope;
+  company_id: string | null;
+  company_name: string | null;
+  code: string;
+  name: string;
+  description: string | null;
+  status: TemplateStatus;
+  available_to_all: boolean;
+  sort_order: number;
+  current_version: TemplateVersionBrief | null;
+  draft_version: TemplateVersionBrief | null;
+  granted_company_ids: string[];
+  profile_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CardTemplateDetail = CardTemplate & { versions: TemplateVersion[] };
+
+export type AvailableTemplate = {
+  template_id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  scope: TemplateScope;
+  version_id: string;
+  version_number: number;
+  is_default: boolean;
+};
+
+export type PreviewItem = { template_version_id: string | null; front_html: string; back_html: string; warnings: string[] };
+export type PreviewResponse = { items: PreviewItem[] };
+
+export type ExportReason =
+  | "NO_PROFILE"
+  | "EMPLOYEE_TERMINATED"
+  | "COMPANY_INACTIVE"
+  | "PROFILE_ARCHIVED"
+  | "PROFILE_LOCKED"
+  | "LEFT_COMPANY"
+  | "PROFILE_NOT_PUBLIC"
+  | "NO_VERSION"
+  | "QR_MISSING"
+  | "QR_NOT_ACTIVE"
+  | "TEMPLATE_UNAVAILABLE";
+
+export type ExportCheckItem = {
+  membership_id: string;
+  profile_id: string | null;
+  user_id: string;
+  full_name: string;
+  email: string;
+  employee_code: string | null;
+  department_name: string | null;
+  position_name: string | null;
+  profile_status: ProfileStatus | null;
+  qr_status: QrStatus | null;
+  template_version_id: string | null;
+  template_name: string | null;
+  eligible: boolean;
+  reasons: ExportReason[];
+};
+
+export type ExportCheckResult = { items: ExportCheckItem[]; eligible_count: number; ineligible_count: number };
+
+export type ExportStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+
+export type CardExport = {
+  id: string;
+  company_id: string;
+  company_name: string;
+  export_type: "SINGLE" | "BATCH";
+  status: ExportStatus;
+  total_records: number;
+  success_records: number;
+  failed_records: number;
+  skipped_records: number;
+  template_name: string | null;
+  print_settings: { bleed_mm?: number; crop_marks?: boolean };
+  filters: Record<string, unknown>;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  finished_at: string | null;
+  error_message: string | null;
+  file_available: boolean;
+};
+
+export type CardExportItem = {
+  id: string;
+  profile_id: string;
+  full_name: string | null;
+  version_number: number | null;
+  template_name: string | null;
+  status: "OK" | "SKIPPED" | "FAILED" | null;
+  error_code: string | null;
+};
+
+export type CardExportDetail = CardExport & { items: CardExportItem[] };
+
+export type ReportOverview = {
+  company_id: string | null;
+  days: number;
+  start_date: string;
+  end_date: string;
+  profiles_total: number;
+  profiles_by_status: Record<string, number>;
+  qr_by_status: Record<string, number>;
+  scans_total: number;
+  scans_unique_ips: number;
+  scans_by_outcome: Record<string, number>;
+  scans_by_day: { date: string; shown: number; blocked: number; left_notice: number }[];
+  top_profiles: { profile_id: string; full_name: string; company_name: string; scans: number }[];
+  template_usage: { template_id: string | null; name: string; profiles: number }[];
+  exports: { exports: number; cards_printed: number; failed: number };
+  companies: {
+    company_id: string;
+    name: string;
+    status: string;
+    members_active: number;
+    profiles: number;
+    qr_active: number;
+    scans: number;
+    cards_printed: number;
+  }[];
 };

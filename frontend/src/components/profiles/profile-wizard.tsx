@@ -18,6 +18,7 @@ import type {
   User,
   Visibility,
 } from "@/lib/types";
+import { TemplatePicker } from "@/components/templates/template-picker";
 import { FieldInput, FieldValueView, GROUP_KEY, isEmptyValue, useFieldLabel } from "./fields";
 
 type InputGroup = "personal" | "contact" | "extra";
@@ -27,10 +28,11 @@ type FormState = {
   extra: Record<string, FieldValue>;
   visibility: Visibility;
   brand_id: string;
+  template_version_id: string; // rỗng ⇒ giữ mẫu hiện tại / mẫu mặc định
   change_note: string;
 };
 
-const STEPS = ["personal", "company", "contact", "extra", "review"] as const;
+const STEPS = ["personal", "company", "contact", "extra", "review", "template"] as const;
 type Step = (typeof STEPS)[number];
 const STEP_GROUP: Partial<Record<Step, InputGroup>> = { personal: "personal", contact: "contact", extra: "extra" };
 
@@ -114,6 +116,7 @@ function initialState(config: ProfileFieldsConfig, profile: ProfileDetail | null
     extra: {},
     visibility: {},
     brand_id: profile?.brand_id ?? "",
+    template_version_id: "",
     change_note: "",
   };
   for (const f of config.fields) {
@@ -137,7 +140,7 @@ function readDraft(key: string, lockVersion: number | null): FormState | null {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const draft = JSON.parse(raw) as Draft;
-    return draft.lock_version === lockVersion ? draft.form : null;
+    return draft.lock_version === lockVersion ? { ...draft.form, template_version_id: draft.form.template_version_id ?? "" } : null;
   } catch {
     return null;
   }
@@ -184,6 +187,7 @@ function WizardForm({
   const te = useTranslations("FieldErrors");
   const label = useFieldLabel();
   const errorMessage = useErrorMessage();
+  const { me } = useAuth();
   const lockVersion = profile?.lock_version ?? null;
 
   // Form chỉ dựng sau khi tải dữ liệu ở trình duyệt ⇒ đọc localStorage ngay khi khởi tạo.
@@ -261,12 +265,25 @@ function WizardForm({
           ? await api<ProfileDetail>("/profiles", {
               method: "POST",
               noCompany: true,
-              json: { company_id: companyId, user_id: userId || undefined, brand_id: form.brand_id || null, data, change_note: form.change_note || null },
+              json: {
+                company_id: companyId,
+                user_id: userId || undefined,
+                brand_id: form.brand_id || null,
+                template_version_id: form.template_version_id || null,
+                data,
+                change_note: form.change_note || null,
+              },
             })
           : await api<ProfileDetail>(`/profiles/${profile!.id}`, {
               method: "PUT",
               noCompany: true,
-              json: { lock_version: lockVersion, brand_id: form.brand_id || null, data, change_note: form.change_note || null },
+              json: {
+                lock_version: lockVersion,
+                brand_id: form.brand_id || null,
+                template_version_id: form.template_version_id || undefined,
+                data,
+                change_note: form.change_note || null,
+              },
             });
       window.localStorage.removeItem(draftKey);
       // Điều hướng cứng để trang chi tiết tải lại dữ liệu mới nhất.
@@ -291,10 +308,12 @@ function WizardForm({
   }
 
   const business = profile?.current_version?.data.business ?? {};
+  const canChooseTemplate =
+    mode === "edit" ? !!profile?.can_change_template : isAdmin || !!me?.companies.find((c) => c.id === companyId)?.permissions.includes("template.use");
   const fieldErrorText = (key: string) => (fieldErrors[key] ? (te.has(fieldErrors[key] as never) ? te(fieldErrors[key] as "REQUIRED") : fieldErrors[key]) : null);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader title={title} description={[ownerName, config.company_name].filter(Boolean).join(" · ")} />
 
       {/* Thanh bước */}
@@ -435,6 +454,25 @@ function WizardForm({
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {step === "template" && (
+          <div className="space-y-5">
+            <TemplatePicker
+              source={{
+                company_id: companyId ?? profile!.company_id,
+                user_id: mode === "create" ? userId : undefined,
+                profile_id: profile?.id,
+                brand_id: form.brand_id || null,
+                data: buildPayload(form, config.fields, true),
+              }}
+              value={form.template_version_id}
+              currentVersionId={profile?.template?.version_id}
+              currentLabel={profile?.template ? `${profile.template.template_name} v${profile.template.version_number}` : null}
+              canChoose={canChooseTemplate}
+              onChange={(v) => setForm((s) => ({ ...s, template_version_id: v }))}
+            />
             <Field label={t("changeNote")} hint={t("changeNoteHint")}>
               {(id) => <Input id={id} maxLength={500} value={form.change_note} onChange={(e) => setForm((s) => ({ ...s, change_note: e.target.value }))} />}
             </Field>
@@ -447,7 +485,7 @@ function WizardForm({
         <Button variant="secondary" disabled={idx === 0} onClick={() => go(STEPS[idx - 1])}>
           <ChevronLeft className="size-4" /> {t("back")}
         </Button>
-        {step === "review" ? (
+        {step === "template" ? (
           <Button loading={saving} onClick={submit}>
             <Check className="size-4" /> {mode === "create" ? t("finishCreate") : tc("save")}
           </Button>
