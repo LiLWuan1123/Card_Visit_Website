@@ -418,3 +418,24 @@ async def test_admin_list_and_brand(as_admin, as_emp_a, as_emp_ab, world):
         f"{API}/profiles/{pb['id']}/settings", json={"brand_id": brand.json()["id"]}
     )
     assert res.status_code == 422 and res.json()["error"]["code"] == "INVALID_BRAND"
+
+
+def test_diff_ignores_empty_and_default_visibility():
+    from app.modules.profiles.service import diff_data
+
+    old = {"contact": {"phone": "1"}, "visibility": {"phone": {"card": True, "public": True}}}
+    new = {
+        "contact": {"phone": "1", "zalo": None, "links": []},
+        "visibility": {
+            "zalo": {"card": True, "public": True},
+            "phone": {"card": False, "public": True},
+        },
+    }
+    assert diff_data(old, new) == [
+        {
+            "group": "visibility",
+            "field_key": "phone",
+            "old": {"card": True, "public": True},
+            "new": {"card": False, "public": True},
+        }
+    ]

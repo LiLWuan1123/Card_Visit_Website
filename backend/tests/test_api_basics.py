@@ -24,3 +24,17 @@ async def test_not_found_uses_error_envelope(client):
     assert error["code"] == "NOT_FOUND"
     assert error["request_id"] == "abc123"
     assert res.headers["X-Request-ID"] == "abc123"
+
+
+def test_app_loads_every_model():
+    """Chạy app thật (không qua factories) vẫn phải thấy đủ bảng cho khóa ngoại."""
+    import subprocess
+    import sys
+
+    code = (
+        "import app.main\n"
+        "from app.db.base import Base\n"
+        "assert 'card_template_versions' in Base.metadata.tables\n"
+        "Base.metadata.sorted_tables\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)

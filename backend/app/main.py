@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+import app.db.models  # noqa: F401  (nạp đủ model để SQLAlchemy giải được mọi khóa ngoại)
 from app import __version__
 from app.api.v1.router import api_router
 from app.core.config import get_settings

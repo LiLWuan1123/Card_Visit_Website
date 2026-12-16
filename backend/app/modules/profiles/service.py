@@ -68,15 +68,22 @@ async def issue_qr(db: AsyncSession, profile: CardProfile) -> QrCode:
     return qr
 
 
+def _norm(group: str, value):
+    """So sánh theo nghĩa: thiếu / rỗng là như nhau; thiếu cờ hiển thị = đang hiển thị."""
+    if group == "visibility":
+        v = value or {}
+        return {"card": bool(v.get("card", True)), "public": bool(v.get("public", True))}
+    return None if value in (None, "", [], {}) else value
+
+
 def diff_data(old: dict, new: dict) -> list[dict]:
     """Danh sách thay đổi giữa 2 snapshot: [{group, field_key, old, new}]."""
     changes = []
-    groups = ("personal", "business", "contact", "extra", "visibility")
-    for group in groups:
+    for group in ("personal", "business", "contact", "extra", "visibility"):
         a = (old or {}).get(group) or {}
         b = (new or {}).get(group) or {}
         for key in sorted(set(a) | set(b)):
-            if a.get(key) != b.get(key):
+            if _norm(group, a.get(key)) != _norm(group, b.get(key)):
                 changes.append(
                     {"group": group, "field_key": key, "old": a.get(key), "new": b.get(key)}
                 )

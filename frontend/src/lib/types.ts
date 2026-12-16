@@ -160,3 +160,109 @@ export type DashboardData = {
   my_profiles: number;
   company: { id: string; name: string; members_active: number; profiles: number } | null;
 };
+
+// ---------------------------------------------------------------- Đợt 4: hồ sơ
+
+export type FieldGroupCode = "PERSONAL" | "BUSINESS" | "CONTACT" | "EXTRA";
+export type FieldType = "TEXT" | "TEXTAREA" | "EMAIL" | "PHONE" | "URL" | "IMAGE" | "SELECT" | "MULTI_TEXT" | "LINKS";
+
+export type FieldDefinition = {
+  id: string;
+  field_key: string;
+  group_code: FieldGroupCode;
+  field_type: FieldType;
+  source: "PROFILE" | "MEMBERSHIP" | "COMPANY";
+  label_i18n: { vi?: string; en?: string };
+  validation_rules: { max_length?: number; max_items?: number; options?: string[] };
+  is_system: boolean;
+  sort_order: number;
+};
+
+export type EffectiveField = Omit<FieldDefinition, "sort_order"> & {
+  is_input: boolean;
+  is_enabled: boolean;
+  is_required: boolean;
+  visible_on_card: boolean;
+  visible_on_public_page: boolean;
+  employee_can_edit: boolean;
+  display_order: number;
+  default_value: unknown;
+};
+
+export type ProfileFieldsConfig = {
+  company_id: string;
+  company_name: string;
+  fields: EffectiveField[];
+  brands: { id: string; name: string }[];
+};
+
+export type LinkItem = { label: string; url: string };
+export type FieldValue = string | string[] | LinkItem[] | null;
+export type Visibility = Record<string, { card: boolean; public: boolean }>;
+
+export type ProfileData = {
+  personal: Record<string, FieldValue>;
+  business: Record<string, string | null>;
+  contact: Record<string, FieldValue>;
+  extra: Record<string, FieldValue>;
+  visibility: Visibility;
+};
+
+export type ProfileStatus = "ACTIVE" | "LOCKED" | "ARCHIVED";
+export type VersionSource = "CREATE" | "EDIT" | "ADMIN_EDIT" | "ORG_SYNC" | "RESTORE" | "TEMPLATE_CHANGE";
+
+export type QrBrief = { id: string; token: string; status: string; expires_at: string | null };
+
+export type VersionSummary = {
+  id: string;
+  version_number: number;
+  source: VersionSource;
+  change_note: string | null;
+  created_at: string;
+  created_by: string | null;
+  created_by_name: string | null;
+  restored_from_id: string | null;
+  restored_from_number: number | null;
+  is_current: boolean;
+};
+
+export type VersionDetail = VersionSummary & { data: ProfileData; template_version_id: string | null };
+
+export type ProfileSummary = {
+  id: string;
+  company_id: string;
+  company_name: string;
+  user_id: string;
+  user_email: string;
+  full_name: string | null;
+  department_name: string | null;
+  position_name: string | null;
+  employee_code: string | null;
+  employment_status: EmploymentStatus;
+  status: ProfileStatus;
+  is_public: boolean;
+  employee_can_edit: boolean;
+  public_mode: "NORMAL" | "LEFT_COMPANY";
+  version_number: number | null;
+  updated_at: string;
+  qr: QrBrief | null;
+};
+
+export type ProfileDetail = ProfileSummary & {
+  membership_id: string;
+  brand_id: string | null;
+  lock_version: number;
+  created_at: string;
+  can_edit: boolean;
+  current_version: VersionDetail | null;
+};
+
+export type ProfileOption = {
+  company_id: string;
+  company_name: string;
+  membership_id: string;
+  prefill: { personal?: Record<string, FieldValue> };
+};
+
+export type FieldChange = { group: string; field_key: string; old: unknown; new: unknown };
+export type VersionCompare = { from_version: VersionSummary; to_version: VersionSummary; changes: FieldChange[] };
