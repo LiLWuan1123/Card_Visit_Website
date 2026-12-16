@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import tempfile
 from collections.abc import AsyncIterator
 
 import asyncpg
@@ -16,6 +17,9 @@ TEST_URL = BASE_URL.set(database=TEST_DB)
 os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 os.environ["APP_ENV"] = "test"
 os.environ.setdefault("LOG_JSON", "false")
+os.environ["LOGIN_RATE_LIMIT_PER_MINUTE"] = "0"
+os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
+os.environ["MEDIA_ROOT"] = os.path.join(tempfile.gettempdir(), "dbc-test-media")
 
 
 def _dsn(database: str) -> str:
@@ -80,3 +84,30 @@ async def client() -> AsyncIterator:
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+async def make_client():
+    """Tạo client riêng (cookie riêng) cho từng người dùng trong một test."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    clients = []
+
+    def _make():
+        c = AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+        clients.append(c)
+        return c
+
+    yield _make
+    for c in clients:
+        await c.aclose()
+
+
+@pytest.fixture
+async def world():
+    """Dữ liệu mẫu cho test phân quyền: 2 công ty, Super Admin, nhân viên A, B, A+B."""
+    from tests.factories import build_world
+
+    return await build_world()

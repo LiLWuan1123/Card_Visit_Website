@@ -1,11 +1,26 @@
-"""Gom router của các module dưới prefix /api/v1.
-
-Các module của Đợt 3–6 (auth, users, companies, ...) sẽ được include tại đây.
-"""
+"""Gom router của các module dưới prefix /api/v1."""
 
 from fastapi import APIRouter
 
+from app.modules.audit.router import router as audit_router
+from app.modules.auth.router import router as auth_router
+from app.modules.companies.router import router as companies_router
+from app.modules.dashboard.router import router as dashboard_router
+from app.modules.memberships.router import router as members_router
+from app.modules.organization.router import router as organization_router
+from app.modules.rbac.router import router as rbac_router
+from app.modules.storage.router import router as uploads_router
 from app.modules.system.router import router as system_router
+from app.modules.users.router import router as users_router
 
 api_router = APIRouter()
 api_router.include_router(system_router)
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
+api_router.include_router(companies_router)
+api_router.include_router(organization_router)
+api_router.include_router(members_router)
+api_router.include_router(rbac_router)
+api_router.include_router(audit_router)
+api_router.include_router(dashboard_router)
+api_router.include_router(uploads_router)

@@ -15,6 +15,7 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public requestId?: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -33,10 +34,17 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     headers: { Accept: "application/json", ...init?.headers },
     cache: "no-store",
   });
+  if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok && !(body && "status" in body)) {
     const err = (body as ApiErrorBody | null)?.error;
-    throw new ApiError(res.status, err?.code ?? "HTTP_ERROR", err?.message ?? res.statusText, err?.request_id);
+    throw new ApiError(
+      res.status,
+      err?.code ?? "HTTP_ERROR",
+      err?.message ?? res.statusText,
+      err?.request_id,
+      err?.details,
+    );
   }
   return body as T;
 }

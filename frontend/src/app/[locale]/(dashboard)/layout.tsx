@@ -1,14 +1,10 @@
-import { Sidebar } from "@/components/layout/sidebar";
-import { Topbar } from "@/components/layout/topbar";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { AuthProvider } from "@/lib/auth";
 
 export default function DashboardLayout({ children }: LayoutProps<"/[locale]">) {
   return (
-    <div className="flex min-h-screen">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main className="flex-1 p-4 md:p-8">{children}</main>
-      </div>
-    </div>
+    <AuthProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </AuthProvider>
   );
 }

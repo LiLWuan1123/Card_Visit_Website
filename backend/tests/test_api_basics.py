@@ -6,7 +6,7 @@ async def test_health_reports_database_and_migration(client):
     assert res.status_code == 200
     body = res.json()
     assert body["database"]["status"] == "ok"
-    assert body["migration"] == "0001_initial"
+    assert body["migration"] == "0002_session_rotation"
     assert body["redis"]["status"] in ("ok", "error")
     assert res.headers["X-Request-ID"]
 

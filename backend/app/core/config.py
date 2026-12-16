@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,39 @@ class Settings(BaseSettings):
 
     # Số tháng giữ IP lượt quét QR (quyết định #8).
     qr_scan_ip_retention_months: int = 12
+
+    # ---- Đăng nhập (Đợt 3) ----
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+    refresh_cookie_name: str = "dbc_refresh"
+    # None = tự bật Secure khi APP_ENV=production.
+    cookie_secure: bool | None = None
+    # Sai mật khẩu quá N lần liên tiếp ⇒ khóa tạm M phút.
+    login_max_failures: int = 10
+    login_lock_minutes: int = 15
+    # Số lần gọi /auth/login tối đa mỗi phút cho một IP (0 = tắt).
+    login_rate_limit_per_minute: int = 20
+    # Tin header X-Real-IP / X-Forwarded-For do Nginx đặt.
+    trust_proxy_headers: bool = True
+
+    # ---- Upload ảnh ----
+    media_root: str = "/app/media"
+    media_url_prefix: str = "/media"
+    max_upload_mb: int = 5
+
+    @model_validator(mode="after")
+    def _check_production_secret(self):
+        if self.app_env == "production" and (
+            len(self.secret_key) < 32 or self.secret_key.startswith("change-me")
+        ):
+            raise ValueError("SECRET_KEY phải là chuỗi ngẫu nhiên ≥ 32 ký tự ở production")
+        return self
+
+    @property
+    def refresh_cookie_secure(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.app_env == "production"
 
     @property
     def docs_enabled(self) -> bool:

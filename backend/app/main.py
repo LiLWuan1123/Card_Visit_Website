@@ -1,9 +1,11 @@
 """Điểm vào FastAPI."""
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.api.v1.router import api_router
@@ -52,6 +54,15 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=API_PREFIX)
+
+    # Production: Nginx phục vụ /media. Dev/test: FastAPI tự phục vụ (Next.js chuyển tiếp /media).
+    if settings.app_env != "production":
+        os.makedirs(settings.media_root, exist_ok=True)
+        app.mount(
+            settings.media_url_prefix,
+            StaticFiles(directory=settings.media_root),
+            name="media",
+        )
     return app
 
 

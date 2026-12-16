@@ -64,6 +64,26 @@ class ConflictError(AppError):
     message = "Dữ liệu bị xung đột"
 
 
+class BusinessRuleError(AppError):
+    """Dữ liệu hợp lệ về kiểu nhưng vi phạm quy tắc nghiệp vụ."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    code = "VALIDATION_ERROR"
+    message = "Dữ liệu không hợp lệ"
+
+
+class PasswordChangeRequiredError(AppError):
+    status_code = status.HTTP_423_LOCKED
+    code = "PASSWORD_CHANGE_REQUIRED"
+    message = "Bạn cần tạo mật khẩu mới trước khi tiếp tục"
+
+
+class RateLimitedError(AppError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "RATE_LIMITED"
+    message = "Bạn thao tác quá nhanh, vui lòng thử lại sau"
+
+
 _HTTP_CODES = {
     400: "BAD_REQUEST",
     401: "UNAUTHORIZED",
