@@ -270,10 +270,27 @@ async def update_member(
     if start and end and end < start:
         raise BusinessRuleError("Ngày kết thúc phải sau ngày bắt đầu", code="INVALID_DATE_RANGE")
 
+    if (
+        changes.get("employment_status") == "TERMINATED"
+        and m.employment_status != "TERMINATED"
+        and await db.scalar(select(CardProfile.id).where(CardProfile.membership_id == m.id))
+    ):
+        # Có danh thiếp ⇒ phải chọn cách xử lý QR/hồ sơ (POST .../offboard, spec 2.8).
+        raise BusinessRuleError(
+            "Nhân viên có danh thiếp: hãy dùng chức năng Nghỉ việc để chọn cách xử lý QR",
+            code="OFFBOARD_REQUIRED",
+        )
     old = audit.snapshot(m, MEMBER_AUDIT_FIELDS)
     for key, value in changes.items():
         setattr(m, key, value)
     old_d, new_d = audit.diff(old, audit.snapshot(m, MEMBER_AUDIT_FIELDS))
+    if old_d.get("employment_status") == "TERMINATED":
+        # X7: quay lại làm việc ⇒ dùng lại hồ sơ cũ, bỏ trang "đã nghỉ việc".
+        # QR, trạng thái lưu trữ và quyền sửa do Super Admin mở lại thủ công.
+        profile = await db.scalar(select(CardProfile).where(CardProfile.membership_id == m.id))
+        if profile is not None and profile.public_mode != "NORMAL":
+            profile.public_mode = "NORMAL"
+            new_d["profile_public_mode"] = "NORMAL"
     if new_d:
         await audit.record(
             db,

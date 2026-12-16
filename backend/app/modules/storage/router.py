@@ -7,9 +7,10 @@ from pathlib import Path
 from fastapi import APIRouter, File, UploadFile, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentAuth
+from app.api.deps import DB, CurrentAuth
 from app.core.config import get_settings
 from app.core.errors import BusinessRuleError
+from app.modules.system.settings import get_system_settings
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
 
@@ -31,15 +32,16 @@ def _sniff(head: bytes) -> tuple[str, str] | None:
 
 
 @router.post("/images", response_model=UploadOut, status_code=status.HTTP_201_CREATED)
-async def upload_image(ctx: CurrentAuth, file: UploadFile = File(...)) -> UploadOut:
+async def upload_image(ctx: CurrentAuth, db: DB, file: UploadFile = File(...)) -> UploadOut:
     settings = get_settings()
-    limit = settings.max_upload_mb * 1024 * 1024
+    max_mb = (await get_system_settings(db)).max_upload_mb
+    limit = max_mb * 1024 * 1024
     data = await file.read(limit + 1)
     if len(data) > limit:
         raise BusinessRuleError(
-            f"Ảnh tối đa {settings.max_upload_mb} MB",
+            f"Ảnh tối đa {max_mb} MB",
             code="FILE_TOO_LARGE",
-            details={"max_mb": settings.max_upload_mb},
+            details={"max_mb": max_mb},
         )
     kind = _sniff(data[:16])
     if kind is None:

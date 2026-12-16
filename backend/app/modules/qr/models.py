@@ -35,6 +35,14 @@ class QrCode(UUIDPkMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("status IN ('INACTIVE', 'ACTIVE', 'SUSPENDED')"),
         ),
+        # Job đánh dấu QR hết hạn (worker) quét theo cột này.
+        Index(
+            "ix_qr_codes_expires_at_live",
+            "expires_at",
+            postgresql_where=text(
+                "expires_at IS NOT NULL AND status IN ('INACTIVE', 'ACTIVE', 'SUSPENDED')"
+            ),
+        ),
         CheckConstraint(enum_check("status", QR_STATUSES), name="status"),
     )
 
@@ -58,6 +66,12 @@ class QrScan(Base):
     __table_args__ = (
         Index("ix_qr_scans_qr_code_id_scanned_at", "qr_code_id", text("scanned_at DESC")),
         Index("ix_qr_scans_company_id_scanned_at", "company_id", "scanned_at"),
+        # Job xóa IP quá hạn lưu (quyết định #8).
+        Index(
+            "ix_qr_scans_scanned_at_with_ip",
+            "scanned_at",
+            postgresql_where=text("ip_address IS NOT NULL"),
+        ),
         CheckConstraint(enum_check("outcome", SCAN_OUTCOMES), name="outcome"),
     )
 

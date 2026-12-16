@@ -91,8 +91,56 @@
   },
   "PublicCard": {
     "title": "Business card",
-    "placeholder": "The public card page will work from Phase 5.",
-    "token": "Code: {token}"
+    "metaTitle": "{name} · Business card",
+    "digitalCard": "Digital business card",
+    "call": "Call",
+    "email": "Email",
+    "zalo": "Zalo",
+    "website": "Website",
+    "directions": "Directions",
+    "whatsapp": "WhatsApp",
+    "saveContact": "Save contact",
+    "contact": "Contact",
+    "about": "About",
+    "expertise": "Expertise",
+    "services": "Services",
+    "links": "Links",
+    "work": "Work",
+    "openMap": "Open map",
+    "supportContact": "Support: {contact}",
+    "states": {
+      "NOT_FOUND": {
+        "title": "Invalid QR code",
+        "text": "No business card was found for this QR code. Please check the link."
+      },
+      "INACTIVE": {
+        "title": "QR code not activated",
+        "text": "This business card is not ready yet. Please try again later."
+      },
+      "SUSPENDED": {
+        "title": "QR code suspended",
+        "text": "This business card is temporarily unavailable."
+      },
+      "REVOKED": {
+        "title": "QR code revoked",
+        "text": "This QR code is no longer in use."
+      },
+      "EXPIRED": {
+        "title": "QR code expired",
+        "text": "This QR code has expired."
+      },
+      "UNAVAILABLE": {
+        "title": "Business card not public",
+        "text": "The owner or the company has stopped sharing this card."
+      },
+      "LEFT_COMPANY": {
+        "title": "No longer with the company",
+        "text": "{name} no longer works at {company}. Please contact the company for assistance.",
+        "textNoName": "This employee no longer works at the company."
+      }
+    },
+    "visitCompany": "Company website",
+    "error": "Could not load the business card. Please try again later."
   },
   "NotFound": {
     "title": "Page not found",
@@ -157,7 +205,21 @@
     "FIELD_KEY_EXISTS": "Field key already exists",
     "FIELD_OPTIONS_REQUIRED": "A choice field needs at least one option",
     "FIELD_ALWAYS_REQUIRED": "Full name is always enabled and required",
-    "FIELD_DUPLICATED": "Duplicated field"
+    "FIELD_DUPLICATED": "Duplicated field",
+    "QR_NOT_FOUND": "This profile has no QR code",
+    "QR_INVALID_TRANSITION": "The QR code cannot change to this status",
+    "QR_EXPIRED": "The QR code has expired: set a new expiry or remove it",
+    "QR_EXPIRY_IN_PAST": "The expiry must be in the future",
+    "QR_STILL_LIVE": "The profile still has a live QR code: revoke it first",
+    "QR_NOT_LIVE": "The profile has no live QR code to keep",
+    "OFFBOARD_CONFLICTING_ACTIONS": "The selected options conflict",
+    "OFFBOARD_EXPIRY_REQUIRED": "Choose a QR expiry date",
+    "OFFBOARD_EXPIRY_UNEXPECTED": "Only set an expiry when keeping the QR until a date",
+    "OFFBOARD_NO_PROFILE": "This employee has no profile in this company",
+    "OFFBOARD_ACTION_REQUIRED": "Choose at least one business card option",
+    "MEMBER_ALREADY_TERMINATED": "This employee has already left this company",
+    "OFFBOARD_REQUIRED": "This employee has a business card: use Offboard to choose how to handle the QR code",
+    "CARD_NOT_AVAILABLE": "This card is no longer available"
   },
   "Common": {
     "close": "Close",
@@ -239,7 +301,7 @@
     "editTitle": "Edit: {name}",
     "orgSyncNotice": "Changing department, position or employee code updates the employee's card immediately (a new version is created).",
     "employmentStatus": "Employment status",
-    "terminatedNotice": "A terminated employee loses access to this company only; other companies are unaffected. QR/profile offboarding comes in phases 4–5."
+    "terminatedNotice": "A terminated employee loses access to this company only; other companies are unaffected."
   },
   "Companies": {
     "title": "Companies",
@@ -517,7 +579,9 @@
     "notPublic": "not public",
     "everyoneHasProfile": "Every active employee already has a profile.",
     "pickEmployee": "Select employee",
-    "sourceHeader": "Source"
+    "sourceHeader": "Source",
+    "publicMode": "Public page",
+    "leftCompanyMode": "Left-company notice"
   },
   "ProfileFields": {
     "description": "Enable, require, show and order profile fields",
@@ -570,5 +634,110 @@
     "TOO_MANY_ITEMS": "Too many items",
     "INVALID_TYPE": "Invalid data",
     "UNKNOWN_FIELD": "Unknown field"
+  },
+  "Qr": {
+    "title": "QR management",
+    "pickCompany": "Choose the working company in the top bar to see QR codes.",
+    "searchPlaceholder": "Search by name, email, employee code, QR code",
+    "allStatuses": "All statuses",
+    "includeHistory": "Include old QR codes",
+    "employee": "Employee",
+    "token": "QR code",
+    "status": "Status",
+    "expiresAt": "Expires",
+    "scans": "Scans",
+    "lastScan": "Last scan",
+    "noQr": "No QR codes yet",
+    "employmentLeft": "Left",
+    "leftNotice": "Left-company page",
+    "card": "QR code",
+    "publicLink": "Public link",
+    "openPublic": "Open public page",
+    "copyLink": "Copy",
+    "downloadPng": "Download PNG",
+    "downloadSvg": "Download SVG",
+    "noneYet": "This profile has no QR code.",
+    "activatedAt": "Activated",
+    "createdAt": "Issued",
+    "reason": "Reason",
+    "noExpiry": "No expiry",
+    "activate": "Activate",
+    "suspend": "Suspend",
+    "revoke": "Revoke",
+    "reissue": "Issue new QR",
+    "setExpiry": "Expiry",
+    "history": "Previous QR codes",
+    "suspendTitle": "Suspend QR",
+    "suspendText": "Scanners will see a \"QR suspended\" page. You can reactivate it any time.",
+    "revokeTitle": "Revoke QR",
+    "revokeText": "Revoking is permanent: printed QR codes stop working. To keep using the card, issue a new QR and reprint.",
+    "reissueTitle": "Issue new QR",
+    "reissueText": "Create a new QR code (new link) for this profile. The old QR stays revoked/expired.",
+    "reissueActivate": "Activate now",
+    "expiryTitle": "Set QR expiry",
+    "expiryText": "After this time scanners will see a \"QR expired\" page. Extending an expired QR reactivates it with the same link.",
+    "expiryLabel": "Expires at",
+    "clearExpiry": "Remove expiry",
+    "reasonRequired": "Reason (required)",
+    "reasonOptional": "Reason (optional)",
+    "scanTitle": "Scans",
+    "scanTotal": "Total scans",
+    "scan30": "Last 30 days",
+    "uniqueIps": "Unique IPs (30 days)",
+    "scanAt": "Time",
+    "ip": "IP",
+    "device": "Device",
+    "outcome": "Result",
+    "noScans": "No scans yet",
+    "ipRetention": "IP addresses are kept for {months} months then deleted; scan counts are kept.",
+    "outcomes": {
+      "SHOWN": "Card shown",
+      "BLOCKED": "Blocked",
+      "LEFT_NOTICE": "Left-company notice"
+    },
+    "employeeHint": "Download the QR code to print or share. QR status is managed by administrators.",
+    "ipDeleted": "deleted"
+  },
+  "Offboard": {
+    "action": "Offboard",
+    "title": "Offboard: {name}",
+    "intro": "Applies to this company only. Profiles, QR codes and access in other companies are unchanged. History is never deleted.",
+    "effectiveDate": "Last working day",
+    "reason": "Reason",
+    "options": "Business card handling (choose one or more)",
+    "QR_REVOKE": "Lock QR now – revoke permanently",
+    "QR_SUSPEND": "Lock QR now – suspend (can reopen)",
+    "SHOW_LEFT_NOTICE": "Keep QR, show a \"no longer with the company\" page",
+    "QR_EXPIRE_ON": "Keep QR until an expiry date",
+    "ARCHIVE_PROFILE": "Archive profile and stop publishing",
+    "REVOKE_EDIT": "Revoke employee's edit permission",
+    "qrExpiresAt": "QR expires at",
+    "conflictHint": "Locking the QR now cannot be combined with keeping the QR.",
+    "noProfile": "This employee has no business card in this company: only the termination is recorded.",
+    "submit": "Confirm offboarding",
+    "done": "{name} has been offboarded.",
+    "history": "Offboarding history",
+    "historyEmpty": "No business card actions recorded.",
+    "by": "By",
+    "at": "At",
+    "reinstateNotice": "Switch to \"Active\" to bring the employee back: the old profile is reused and the left-company page is removed. Reopen the QR, archive state and edit permission on the profile page."
+  },
+  "Settings": {
+    "title": "System settings",
+    "description": "Applies to the whole system. Super Admins only.",
+    "qrSection": "QR codes and public page",
+    "publicBaseUrl": "Address printed in QR codes",
+    "publicBaseUrlHint": "QR codes point to {example}. Changing this after cards are printed breaks old QR codes if the old domain stops working.",
+    "leftMessage": "Message on the left-company page",
+    "leftMessageHint": "Leave empty to use the default text.",
+    "supportContact": "Support contact on locked QR pages",
+    "supportContactHint": "E.g. hotline or email. Leave empty to hide.",
+    "privacySection": "Data and uploads",
+    "ipRetention": "Keep scan IP addresses for (months)",
+    "ipRetentionHint": "After this period IPs are deleted nightly; scan counts are kept. Default {n} months.",
+    "maxUpload": "Maximum image upload size (MB)",
+    "maxUploadHint": "Default {n} MB, up to 20 MB.",
+    "default": "Default: {value}",
+    "saved": "Settings saved."
   }
 }

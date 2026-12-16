@@ -266,3 +266,113 @@ export type ProfileOption = {
 
 export type FieldChange = { group: string; field_key: string; old: unknown; new: unknown };
 export type VersionCompare = { from_version: VersionSummary; to_version: VersionSummary; changes: FieldChange[] };
+
+// ---------------------------------------------------------------- Đợt 5: QR, trang công khai
+
+export type QrStatus = "INACTIVE" | "ACTIVE" | "SUSPENDED" | "EXPIRED" | "REVOKED";
+
+export type QrInfo = {
+  id: string;
+  token: string;
+  status: QrStatus; // đã tính expires_at
+  stored_status: QrStatus;
+  public_url: string;
+  activated_at: string | null;
+  expires_at: string | null;
+  suspended_at: string | null;
+  revoked_at: string | null;
+  status_reason: string | null;
+  created_at: string;
+};
+
+export type ProfileQr = { profile_id: string; current: QrInfo | null; history: QrInfo[]; can_manage: boolean };
+
+export type QrListItem = QrInfo & {
+  profile_id: string;
+  company_id: string;
+  full_name: string | null;
+  user_email: string;
+  employee_code: string | null;
+  department_name: string | null;
+  employment_status: EmploymentStatus;
+  profile_status: ProfileStatus;
+  public_mode: "NORMAL" | "LEFT_COMPANY";
+  scan_count: number;
+  last_scanned_at: string | null;
+};
+
+export type ScanOutcome = "SHOWN" | "BLOCKED" | "LEFT_NOTICE";
+
+export type ScanStats = {
+  total: number;
+  last_30_days: number;
+  unique_ips_30_days: number;
+  by_outcome: Partial<Record<ScanOutcome, number>>;
+  by_day: { date: string; count: number }[];
+  ip_retention_months: number;
+  items: {
+    id: number;
+    scanned_at: string;
+    ip_address: string | null;
+    user_agent: string | null;
+    referer: string | null;
+    outcome: ScanOutcome;
+    token_tail: string;
+  }[];
+  page: number;
+  page_size: number;
+  items_total: number;
+};
+
+export type OffboardAction = "QR_REVOKE" | "QR_SUSPEND" | "SHOW_LEFT_NOTICE" | "QR_EXPIRE_ON" | "ARCHIVE_PROFILE" | "REVOKE_EDIT";
+
+export type OffboardingRecord = {
+  id: string;
+  action: OffboardAction;
+  reason: string | null;
+  effective_date: string;
+  actor_id: string;
+  actor_name: string | null;
+  profile_id: string | null;
+  created_at: string;
+};
+
+export type SystemSettings = {
+  public_base_url: string;
+  qr_scan_ip_retention_months: number;
+  max_upload_mb: number;
+  left_company_message: string | null;
+  support_contact: string | null;
+};
+
+export type PublicState = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "REVOKED" | "EXPIRED" | "LEFT_COMPANY" | "UNAVAILABLE" | "NOT_FOUND";
+
+export type PublicField = {
+  key: string;
+  group: "personal" | "business" | "contact" | "extra";
+  type: FieldType;
+  label: { vi?: string; en?: string };
+  value: string | string[] | LinkItem[];
+};
+
+export type PublicCardResponse = {
+  state: PublicState;
+  card: {
+    full_name: string;
+    display_name: string | null;
+    avatar_url: string | null;
+    position_name: string | null;
+    department_name: string | null;
+    company: { name: string; logo_url: string | null; website: string | null };
+    fields: PublicField[];
+    vcard_available: boolean;
+  } | null;
+  notice: {
+    full_name: string | null;
+    company_name: string | null;
+    company_logo_url: string | null;
+    company_website: string | null;
+    message: string | null;
+  } | null;
+  support_contact: string | null;
+};

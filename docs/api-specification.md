@@ -67,7 +67,8 @@
 | GET | `/companies/{id}/members/{member_id}` | S | Chi tiết |
 | PATCH | `/companies/{id}/members/{member_id}` | S | Đổi phòng ban, chức danh, mã NV, ngày ⇒ tự tạo phiên bản hồ sơ `ORG_SYNC` |
 | PATCH | `/companies/{id}/members/{member_id}/role` | S | Dự phòng cho vai trò mở rộng sau này (hiện membership luôn là Nhân viên) |
-| POST | `/companies/{id}/members/{member_id}/offboard` | S | Xử lý nghỉ việc (Đợt 4–5), body: `{ actions: [...], reason, effective_date, qr_expires_at? }` |
+| POST | `/companies/{id}/members/{member_id}/offboard` | S | Xử lý nghỉ việc (Đợt 5), body: `{ actions: [...], reason, effective_date, qr_expires_at? }` |
+| GET | `/companies/{id}/members/{member_id}/offboarding` | S | Lịch sử xử lý nghỉ việc (Đợt 5) |
 
 ## 5. RBAC (Đợt 3)
 
@@ -111,14 +112,14 @@ Endpoint `/profiles/{id}/submit` và nhóm `/approvals/*` của đặc tả **b�
 
 | Method | Endpoint | Phạm vi | Mô tả |
 |--------|----------|---------|-------|
-| GET | `/qr` | S | Danh sách QR trong công ty, lọc trạng thái |
+| GET | `/qr` | S | Danh sách QR trong công ty (`X-Company-Id`), lọc `status`, `q`, `include_history` |
 | GET | `/profiles/{id}/qr` | S, U | QR hiệu lực của hồ sơ + URL công khai |
 | GET | `/profiles/{id}/qr/image?format=png|svg&size=` | S, U | Ảnh QR |
 | POST | `/profiles/{id}/qr/activate` | S | INACTIVE/SUSPENDED → ACTIVE |
 | POST | `/profiles/{id}/qr/suspend` | S | → SUSPENDED (có lý do) |
 | POST | `/profiles/{id}/qr/revoke` | S | → REVOKED (không quay lại được) |
 | POST | `/profiles/{id}/qr/reissue` | S | Cấp QR mới (token mới) khi QR cũ đã REVOKED/EXPIRED |
-| PATCH | `/profiles/{id}/qr/expiry` | S | Đặt/bỏ ngày hết hạn |
+| PATCH | `/profiles/{id}/qr/expiry` | S | Đặt/bỏ ngày hết hạn (gia hạn QR đã hết hạn ⇒ ACTIVE, giữ token) |
 | GET | `/profiles/{id}/qr/scans` | S | Thống kê lượt quét (có IP) |
 
 Nhân viên xem được QR của mình qua `GET /profiles/{id}/qr` và ảnh QR; chỉ Super Admin đổi trạng thái QR.
@@ -127,7 +128,7 @@ Nhân viên xem được QR của mình qua `GET /profiles/{id}/qr` và ảnh QR
 
 | Method | Endpoint | Mô tả |
 |--------|----------|-------|
-| GET | `/public/cards/{token}` | Trả DTO công khai (chỉ trường `visible_on_public_page`), hoặc `{state: "SUSPENDED" | "REVOKED" | "EXPIRED" | "LEFT_COMPANY" | "NOT_FOUND"}`. Ghi `qr_scans` (IP, user agent). Không trả UUID nội bộ |
+| GET | `/public/cards/{token}` | Luôn 200: `{state, card?, notice?, support_contact?}`; `state` ∈ `ACTIVE`, `INACTIVE`, `SUSPENDED`, `REVOKED`, `EXPIRED`, `LEFT_COMPANY`, `UNAVAILABLE`, `NOT_FOUND`. Chỉ trường công khai. Ghi `qr_scans` (IP, user agent, referer) trừ khi `?track=false`. Không trả UUID nội bộ |
 | GET | `/public/cards/{token}/vcard` | Tải file `.vcf` để lưu danh bạ |
 
 Trang frontend: `/{locale}/card/{token}` (đường dẫn in trên QR dùng `/card/{token}`, middleware tự chọn ngôn ngữ).
@@ -161,8 +162,8 @@ Trang frontend: `/{locale}/card/{token}` (đường dẫn in trên QR dùng `/ca
 | Method | Endpoint | Phạm vi | Đợt | Mô tả |
 |--------|----------|---------|-----|-------|
 | GET | `/audit-logs` | S | 3+ | Nhật ký (lọc thực thể, người, thời gian) |
-| GET | `/reports/overview` | S | 5+ | Số hồ sơ, QR theo trạng thái, lượt quét theo ngày |
+| GET | `/reports/overview` | S | 6 | Số hồ sơ, QR theo trạng thái, lượt quét theo ngày |
 | GET | `/dashboard` | S, U | 3+ | Số liệu dashboard theo vai trò |
 | POST | `/uploads/images` | U | 3 | Upload ảnh (avatar, logo), trả đường dẫn |
-| GET / PATCH | `/system/settings` | S | 3+ | Cấu hình toàn cục (thời gian lưu IP, giới hạn upload…) |
+| GET / PATCH | `/system/settings` | S | 5 | Cấu hình toàn cục: `public_base_url`, `qr_scan_ip_retention_months`, `max_upload_mb`, `left_company_message`, `support_contact` |
 | GET | `/health` | P | 2 | Kiểm tra API + DB |

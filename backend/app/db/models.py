@@ -11,6 +11,7 @@ from app.modules.profile_fields.models import CompanyFieldSetting, FieldDefiniti
 from app.modules.profiles.models import CardProfile, ProfileVersion
 from app.modules.qr.models import QrCode, QrScan
 from app.modules.rbac.models import Permission, Role, RolePermission
+from app.modules.system.models import SystemSetting
 from app.modules.templates.models import CardTemplate, CardTemplateVersion, CompanyTemplateGrant
 from app.modules.users.models import LoginHistory, User, UserSession
 
@@ -38,6 +39,7 @@ __all__ = [
     "QrScan",
     "Role",
     "RolePermission",
+    "SystemSetting",
     "User",
     "UserSession",
 ]

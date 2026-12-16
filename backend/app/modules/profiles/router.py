@@ -52,6 +52,7 @@ from app.modules.profiles.schemas import (
 )
 from app.modules.profiles.service import append_version, diff_data, issue_qr
 from app.modules.qr.models import QrCode
+from app.modules.qr.service import effective_status
 from app.modules.users.models import User
 
 router = APIRouter(tags=["profiles"])
@@ -104,7 +105,9 @@ def _summary_fields(row) -> dict:
         "public_mode": p.public_mode,
         "version_number": version.version_number if version else None,
         "updated_at": p.updated_at,
-        "qr": QrBrief(id=qr.id, token=qr.token, status=qr.status, expires_at=qr.expires_at)
+        "qr": QrBrief(
+            id=qr.id, token=qr.token, status=effective_status(qr), expires_at=qr.expires_at
+        )
         if qr
         else None,
     }
