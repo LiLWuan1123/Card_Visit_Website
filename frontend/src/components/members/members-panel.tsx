@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Search, UserPlus } from "lucide-react";
+import { History, Pencil, Search, UserPlus, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import {
@@ -24,6 +24,7 @@ import { Link } from "@/i18n/navigation";
 import { useApi, useDateTime, useErrorMessage } from "@/lib/hooks";
 import { api } from "@/lib/session";
 import type { EmploymentStatus, Member, OrgItem, Page, User } from "@/lib/types";
+import { OffboardHistoryModal, OffboardModal } from "./offboard-modal";
 
 const PAGE_SIZE = 20;
 
@@ -55,6 +56,7 @@ function useOrgOptions(companyId: string) {
 
 export function MembersPanel({ companyId }: { companyId: string }) {
   const t = useTranslations("Members");
+  const to = useTranslations("Offboard");
   const tc = useTranslations("Common");
   const ts = useTranslations("Status");
   const errorMessage = useErrorMessage();
@@ -131,6 +133,10 @@ export function MembersPanel({ companyId }: { companyId: string }) {
       setSaving(false);
     }
   }
+
+  // ---- Nghỉ việc (W8) ----
+  const [offboarding, setOffboarding] = useState<Member | null>(null);
+  const [historyOf, setHistoryOf] = useState<Member | null>(null);
 
   // ---- Sửa nhân viên ----
   const [editing, setEditing] = useState<Member | null>(null);
@@ -276,10 +282,19 @@ export function MembersPanel({ companyId }: { companyId: string }) {
                     </span>
                   )}
                 </Td>
-                <Td className="text-right">
+                <Td className="whitespace-nowrap text-right">
                   <Button size="sm" variant="ghost" onClick={() => openEdit(m)} aria-label={tc("edit")}>
                     <Pencil className="size-3.5" />
                   </Button>
+                  {m.employment_status === "TERMINATED" ? (
+                    <Button size="sm" variant="ghost" onClick={() => setHistoryOf(m)} aria-label={to("history")} title={to("history")}>
+                      <History className="size-3.5" />
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="ghost" onClick={() => setOffboarding(m)} aria-label={to("action")} title={to("action")}>
+                      <UserX className="size-3.5 text-red-600" />
+                    </Button>
+                  )}
                 </Td>
               </tr>
             ))}
@@ -390,11 +405,13 @@ export function MembersPanel({ companyId }: { companyId: string }) {
                     value={edit.employment_status}
                     onChange={(e) => setEdit({ ...edit, employment_status: e.target.value as EmploymentStatus })}
                   >
-                    {(["ACTIVE", "ON_LEAVE", "TERMINATED"] as const).map((s) => (
-                      <option key={s} value={s}>
-                        {ts(s)}
-                      </option>
-                    ))}
+                    {(["ACTIVE", "ON_LEAVE", "TERMINATED"] as const)
+                      .filter((s) => s !== "TERMINATED" || editing?.employment_status === "TERMINATED" || !editing?.has_profile)
+                      .map((s) => (
+                        <option key={s} value={s}>
+                          {ts(s)}
+                        </option>
+                      ))}
                   </Select>
                 )}
               </Field>
@@ -405,10 +422,26 @@ export function MembersPanel({ companyId }: { companyId: string }) {
                 {(id) => <Input id={id} type="date" value={edit.end_date} onChange={(e) => setEdit({ ...edit, end_date: e.target.value })} />}
               </Field>
             </div>
-            {edit.employment_status === "TERMINATED" && <Alert tone="warning">{t("terminatedNotice")}</Alert>}
+            {edit.employment_status === "TERMINATED" && editing?.employment_status !== "TERMINATED" && (
+              <Alert tone="warning">{t("terminatedNotice")}</Alert>
+            )}
+            {editing?.employment_status === "TERMINATED" && editing.has_profile && <Alert tone="info">{to("reinstateNotice")}</Alert>}
           </>
         )}
       </Modal>
+
+      {offboarding && (
+        <OffboardModal
+          companyId={companyId}
+          member={offboarding}
+          onClose={() => setOffboarding(null)}
+          onDone={() => {
+            setOffboarding(null);
+            list.reload();
+          }}
+        />
+      )}
+      {historyOf && <OffboardHistoryModal companyId={companyId} member={historyOf} onClose={() => setHistoryOf(null)} />}
     </Card>
   );
 }

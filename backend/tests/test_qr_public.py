@@ -270,6 +270,10 @@ async def test_public_card_shows_only_public_fields(as_admin, as_emp_a, anon, wo
     assert scans[0].user_agent == "Zalo/1.0"
     assert scans[0].referer == "https://zalo.me/"
     assert scans[0].outcome == "SHOWN"
+    # Tải lại khi đổi ngôn ngữ (track=false) không tính lượt quét.
+    res = await anon.get(f"{API}/public/cards/{p['qr']['token']}?track=false")
+    assert res.json()["state"] == "ACTIVE"
+    assert len(await scans_of(p["qr"]["token"])) == 1
 
 
 async def test_public_card_unavailable_and_not_found(as_admin, as_emp_a, anon, world):
@@ -486,6 +490,17 @@ async def test_offboard_revoke_and_archive(as_admin, as_emp_a, anon, world):
     # Nhân viên mất quyền vào công ty A; hồ sơ không bị xóa.
     res = await as_emp_a.get(f"{API}/me/profiles")
     assert [x["id"] for x in res.json()] == [p["id"]]
+
+
+async def test_patch_terminated_requires_offboard_when_profile(as_admin, as_emp_a, world):
+    await create(as_emp_a, world.company_a.id)
+    m = world.memberships[("emp_a", "A")]
+    res = await as_admin.patch(
+        f"{API}/companies/{world.company_a.id}/members/{m.id}",
+        json={"employment_status": "TERMINATED"},
+    )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "OFFBOARD_REQUIRED"
 
 
 async def test_offboard_member_without_profile(as_admin, world):

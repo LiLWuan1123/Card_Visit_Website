@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, GitCompare, History, Pencil, QrCode, RotateCcw } from "lucide-react";
+import { Eye, GitCompare, History, Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -34,6 +34,7 @@ import type {
   VersionDetail,
   VersionSummary,
 } from "@/lib/types";
+import { QrPanel } from "@/components/qr/qr-panel";
 import { FieldValueView, ProfileDataView, useFieldLabel } from "./fields";
 
 const VERSIONS_PAGE = 10;
@@ -105,19 +106,18 @@ export function ProfileDetailView({ profileId, basePath, saved = false }: { prof
               </Row>
               <Row label={t("public")}>{p.is_public ? <Badge tone="green">{t("yes")}</Badge> : <Badge>{t("no")}</Badge>}</Row>
               <Row label={t("employeeCanEdit")}>{p.employee_can_edit ? t("yes") : t("no")}</Row>
+              {p.public_mode === "LEFT_COMPANY" && (
+                <Row label={t("publicMode")}>
+                  <Badge tone="amber">{t("leftCompanyMode")}</Badge>
+                </Row>
+              )}
               <Row label={t("qr")}>
                 <QrStatusBadge status={p.qr?.status} />
               </Row>
-              {p.qr && (
-                <Row label={t("publicLink")}>
-                  <a href={`/card/${p.qr.token}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-gold-600 hover:underline">
-                    <QrCode className="size-3.5" /> /card/{p.qr.token.slice(0, 8)}…
-                  </a>
-                </Row>
-              )}
               <Row label={t("owner")}>{p.user_email}</Row>
             </dl>
           </Card>
+          <QrPanel profileId={p.id} fileName={`qr-${p.employee_code || p.full_name || p.id}`} onChanged={profile.reload} />
           {isSuperAdmin && <AdminControls profile={p} brands={config.data?.brands ?? []} onChanged={onChanged} />}
         </div>
       </div>

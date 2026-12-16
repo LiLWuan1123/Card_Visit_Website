@@ -20,8 +20,8 @@ Thiết kế chi tiết (kiến trúc, ERD, API, phân quyền, workflow) nằm 
 | 1 | Phân tích, kiến trúc, ERD | ✅ `docs/` |
 | 2 | Dựng project, Docker, database | ✅ |
 | 3 | Đăng nhập, phân quyền, công ty, nhân viên | ✅ |
-| 4 | Hồ sơ, lịch sử phiên bản | ⏳ |
-| 5 | QR, trang công khai | ⏳ |
+| 4 | Hồ sơ, lịch sử phiên bản | ✅ |
+| 5 | QR, trang công khai, nghỉ việc, cài đặt hệ thống | ✅ |
 | 6 | Mẫu, xem trước, PDF, in hàng loạt | ⏳ |
 
 **Đợt 2 có:** compose 5 service (frontend, backend, worker, db, redis) + Nginx và sao lưu ở production;
@@ -42,8 +42,7 @@ nhật ký hoạt động, upload ảnh. Đổi phòng ban/chức danh/mã NV/t�
 (`ORG_SYNC`). Giao diện tiếng Việt mặc định, có tiếng Anh. 46 test backend (phân quyền, truy cập chéo công ty,
 luồng đăng nhập).
 
-**Chưa có (theo kế hoạch):** hồ sơ danh thiếp (Đợt 4), QR + trang công khai + báo cáo + cài đặt hệ thống (Đợt 5),
-mẫu + PDF (Đợt 6).
+**Chưa có (theo kế hoạch):** mẫu danh thiếp, xem trước 2 mặt, PDF, in hàng loạt và màn hình báo cáo tổng hợp (Đợt 6).
 
 ## Chạy nhanh (môi trường dev)
 
@@ -117,7 +116,8 @@ Xem đầy đủ trong [`.env.example`](.env.example). Quan trọng nhất:
 | `SECRET_KEY` | Bí mật ký JWT (dùng từ Đợt 3), bắt buộc |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Tài khoản PostgreSQL; `DATABASE_URL` của backend được ghép tự động |
 | `CORS_ORIGINS` | Danh sách JSON origin gọi API trực tiếp (dev) |
-| `QR_SCAN_IP_RETENTION_MONTHS` | Số tháng giữ IP lượt quét QR (mặc định 12) |
+| `QR_SCAN_IP_RETENTION_MONTHS` | Số tháng giữ IP lượt quét QR (mặc định 12; Super Admin đổi được ở Cài đặt hệ thống) |
+| `PUBLIC_BASE_URL` | Địa chỉ gốc in trong QR: `<PUBLIC_BASE_URL>/card/<token>` (đổi được ở Cài đặt hệ thống) |
 | `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | Tài khoản Super Admin tạo bởi seed |
 | `SEED_DEMO_DATA`, `SEED_DEMO_PASSWORD` | Bật dữ liệu demo và mật khẩu chung cho tài khoản demo |
 
@@ -258,3 +258,44 @@ Quy tắc nghiệp vụ:
    (nhân viên không gọi được API thương hiệu của Super Admin).
 4. Nhân viên được chọn thương hiệu khi tạo/sửa hồ sơ (theo workflow W4); Super Admin đổi ở màn hình hồ sơ ⇒ phiên bản `ORG_SYNC`.
 5. Chọn mẫu danh thiếp và xem trước 2 mặt (bước 4 của W4) chuyển sang Đợt 6 cùng module mẫu; `template_version_id` hiện để trống.
+
+## QR, trang danh thiếp công khai, nghỉ việc (Đợt 5)
+
+| Màn hình | Ai dùng | Nội dung |
+|----------|---------|----------|
+| `/card/{token}` | Bất kỳ ai quét QR | Danh thiếp công khai (SSR, không cần đăng nhập): nút Gọi, Email, Zalo, Website, Chỉ đường, **Lưu danh bạ** (vCard). Trang riêng cho QR tạm khóa / thu hồi / hết hạn / chưa kích hoạt / không hợp lệ / hồ sơ ngừng công khai / nhân viên đã nghỉ |
+| Thẻ "Mã QR" ở `/my-cards/{id}` · `/profiles/{id}` | Chủ hồ sơ / Super Admin | Ảnh QR, đường dẫn công khai, tải PNG/SVG. Super Admin: kích hoạt, tạm khóa, thu hồi, cấp QR mới, hạn dùng, QR cũ, thống kê lượt quét kèm IP |
+| `/qr-management` | Super Admin | QR của công ty đang chọn: lọc trạng thái, tìm kiếm, số lượt quét, lần quét gần nhất |
+| Nút "Nghỉ việc" ở danh sách nhân viên | Super Admin | Chọn ngày, lý do và cách xử lý danh thiếp (spec 2.8); xem lịch sử xử lý |
+| `/settings` | Super Admin | Cài đặt hệ thống: địa chỉ in trên QR, thông báo trang nhân viên đã nghỉ, liên hệ hỗ trợ, thời gian lưu IP, giới hạn upload |
+
+Quy tắc nghiệp vụ:
+
+- **Trạng thái QR độc lập với hồ sơ**: `INACTIVE`, `ACTIVE`, `SUSPENDED` (mở lại được), `EXPIRED`, `REVOKED` (vĩnh viễn).
+  Mỗi hồ sơ tối đa 1 QR còn hiệu lực; cấp QR mới chỉ khi QR cũ đã thu hồi/hết hạn (409 `QR_STILL_LIVE`).
+  Gia hạn QR đã hết hạn ⇒ QR hoạt động lại, **giữ nguyên đường dẫn đã in**. Chỉ Super Admin đổi trạng thái QR.
+- Hết hạn kiểm tra trực tiếp theo `expires_at` (X10); worker còn đánh dấu `EXPIRED` mỗi 15 phút.
+- Trang công khai theo thứ tự: token sai ⇒ `NOT_FOUND`; QR thu hồi/hết hạn/tạm khóa/chưa kích hoạt; hồ sơ chế độ
+  "đã nghỉ" ⇒ `LEFT_COMPANY`; hồ sơ khóa / lưu trữ / tắt công khai / công ty ngừng hoạt động ⇒ `UNAVAILABLE`; còn lại hiện
+  danh thiếp. Chỉ hiện trường **đang bật + công ty cho hiện trên trang QR + nhân viên không tắt + có giá trị**; mã nhân viên
+  không bao giờ công khai; không trả UUID nội bộ. Trang có `noindex` và `Referrer-Policy: no-referrer`.
+- **Lượt quét**: mỗi lần mở trang ghi `qr_scans` (IP, user agent, referer, kết quả `SHOWN`/`BLOCKED`/`LEFT_NOTICE`).
+  Next.js chuyển tiếp `X-Real-IP` do Nginx đặt. Đổi ngôn ngữ trên trang (điều hướng phía client) không tính thêm lượt.
+  Tải vCard không tính lượt. IP tự xóa sau 12 tháng (job 02:30 giờ VN), số lượt vẫn giữ.
+- **Nghỉ việc** (`POST /companies/{id}/members/{member_id}/offboard`): chọn 1 hoặc nhiều trong
+  `QR_REVOKE`, `QR_SUSPEND`, `SHOW_LEFT_NOTICE`, `QR_EXPIRE_ON` (kèm `qr_expires_at`), `ARCHIVE_PROFILE`, `REVOKE_EDIT`.
+  Khóa QR ngay không đi cùng "giữ QR"/"duy trì QR" (422 `OFFBOARD_CONFLICTING_ACTIONS`). Bắt buộc lý do và ngày nghỉ.
+  Chỉ tác động membership/hồ sơ/QR của công ty đó; ghi `offboarding_actions` + `audit_logs`; không xóa lịch sử.
+
+### Ghi chú thiết kế phát sinh ở Đợt 5
+
+1. Migration `0004_qr_public_settings`: bảng `system_settings` (khóa/giá trị JSONB, giá trị mặc định lấy từ biến môi
+   trường) + 2 index cho job hết hạn QR và job xóa IP.
+2. Nhân viên có danh thiếp không chuyển sang "Đã nghỉ việc" bằng form sửa được (422 `OFFBOARD_REQUIRED`) mà phải qua
+   nút Nghỉ việc để chọn cách xử lý QR. Nhân viên chưa có danh thiếp vẫn đổi trạng thái như cũ.
+3. Các phương án nghỉ việc áp dụng ngay khi xác nhận; "ngày nghỉ" ghi vào `memberships.end_date` và nhật ký.
+4. Quay lại làm việc (X7): Super Admin đổi tình trạng về "Đang hoạt động" ⇒ hồ sơ cũ dùng lại, bỏ trang "đã nghỉ việc";
+   QR, lưu trữ và quyền sửa mở lại thủ công ở trang hồ sơ (để Super Admin chủ động quyết định).
+5. Màn hình báo cáo tổng hợp (`/reports`) chuyển sang Đợt 6; Đợt 5 có thống kê lượt quét theo từng hồ sơ và số lượt quét
+   ở danh sách QR.
+6. `GET /public/cards/{token}` luôn trả 200 kèm `state` để trang hiện đúng thông báo.

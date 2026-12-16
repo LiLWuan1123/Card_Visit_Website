@@ -91,8 +91,56 @@
   },
   "PublicCard": {
     "title": "Danh thiếp",
-    "placeholder": "Trang danh thiếp công khai sẽ hoạt động từ Đợt 5.",
-    "token": "Mã: {token}"
+    "metaTitle": "{name} · Danh thiếp",
+    "digitalCard": "Danh thiếp điện tử",
+    "call": "Gọi",
+    "email": "Email",
+    "zalo": "Zalo",
+    "website": "Website",
+    "directions": "Chỉ đường",
+    "whatsapp": "WhatsApp",
+    "saveContact": "Lưu danh bạ",
+    "contact": "Liên hệ",
+    "about": "Giới thiệu",
+    "expertise": "Chuyên môn",
+    "services": "Dịch vụ",
+    "links": "Liên kết",
+    "work": "Công việc",
+    "openMap": "Mở bản đồ",
+    "supportContact": "Liên hệ hỗ trợ: {contact}",
+    "states": {
+      "NOT_FOUND": {
+        "title": "Mã QR không hợp lệ",
+        "text": "Không tìm thấy danh thiếp cho mã QR này. Vui lòng kiểm tra lại đường dẫn."
+      },
+      "INACTIVE": {
+        "title": "Mã QR chưa được kích hoạt",
+        "text": "Danh thiếp này chưa sẵn sàng. Vui lòng thử lại sau."
+      },
+      "SUSPENDED": {
+        "title": "Mã QR đang tạm khóa",
+        "text": "Danh thiếp này tạm thời không hiển thị."
+      },
+      "REVOKED": {
+        "title": "Mã QR đã bị thu hồi",
+        "text": "Mã QR này không còn được sử dụng."
+      },
+      "EXPIRED": {
+        "title": "Mã QR đã hết hạn",
+        "text": "Mã QR này đã hết thời hạn sử dụng."
+      },
+      "UNAVAILABLE": {
+        "title": "Danh thiếp không còn công khai",
+        "text": "Chủ danh thiếp hoặc công ty đã ngừng hiển thị thông tin này."
+      },
+      "LEFT_COMPANY": {
+        "title": "Nhân viên không còn làm việc tại công ty",
+        "text": "{name} không còn làm việc tại {company}. Vui lòng liên hệ công ty để được hỗ trợ.",
+        "textNoName": "Nhân viên này không còn làm việc tại công ty."
+      }
+    },
+    "visitCompany": "Trang web công ty",
+    "error": "Không tải được danh thiếp. Vui lòng thử lại sau."
   },
   "NotFound": {
     "title": "Không tìm thấy trang",
@@ -157,7 +205,21 @@
     "FIELD_KEY_EXISTS": "Mã trường đã tồn tại",
     "FIELD_OPTIONS_REQUIRED": "Trường lựa chọn cần ít nhất một lựa chọn",
     "FIELD_ALWAYS_REQUIRED": "Trường họ tên luôn bật và bắt buộc",
-    "FIELD_DUPLICATED": "Trường bị lặp"
+    "FIELD_DUPLICATED": "Trường bị lặp",
+    "QR_NOT_FOUND": "Hồ sơ chưa có mã QR",
+    "QR_INVALID_TRANSITION": "Không thể đổi QR sang trạng thái này",
+    "QR_EXPIRED": "QR đã hết hạn: hãy đặt hạn mới hoặc bỏ hạn dùng",
+    "QR_EXPIRY_IN_PAST": "Ngày hết hạn phải ở tương lai",
+    "QR_STILL_LIVE": "Hồ sơ còn QR hiệu lực: hãy thu hồi QR cũ trước",
+    "QR_NOT_LIVE": "Hồ sơ không còn QR hiệu lực để duy trì",
+    "OFFBOARD_CONFLICTING_ACTIONS": "Các phương án đã chọn mâu thuẫn nhau",
+    "OFFBOARD_EXPIRY_REQUIRED": "Cần chọn ngày hết hạn QR",
+    "OFFBOARD_EXPIRY_UNEXPECTED": "Chỉ đặt ngày hết hạn khi chọn duy trì QR",
+    "OFFBOARD_NO_PROFILE": "Nhân viên chưa có hồ sơ ở công ty này",
+    "OFFBOARD_ACTION_REQUIRED": "Chọn ít nhất một cách xử lý danh thiếp",
+    "MEMBER_ALREADY_TERMINATED": "Nhân viên đã nghỉ việc ở công ty này",
+    "OFFBOARD_REQUIRED": "Nhân viên có danh thiếp: hãy dùng nút Nghỉ việc để chọn cách xử lý QR",
+    "CARD_NOT_AVAILABLE": "Danh thiếp không còn hiển thị"
   },
   "Common": {
     "close": "Đóng",
@@ -239,7 +301,7 @@
     "editTitle": "Sửa thông tin: {name}",
     "orgSyncNotice": "Đổi phòng ban, chức danh hoặc mã NV sẽ cập nhật ngay danh thiếp của nhân viên (tạo phiên bản mới).",
     "employmentStatus": "Tình trạng làm việc",
-    "terminatedNotice": "Nhân viên đã nghỉ sẽ mất quyền ở công ty này; các công ty khác không bị ảnh hưởng. Xử lý QR/hồ sơ khi nghỉ việc sẽ có ở Đợt 4–5."
+    "terminatedNotice": "Nhân viên đã nghỉ sẽ mất quyền ở công ty này; các công ty khác không bị ảnh hưởng."
   },
   "Companies": {
     "title": "Công ty",
@@ -517,7 +579,9 @@
     "notPublic": "không công khai",
     "everyoneHasProfile": "Mọi nhân viên đang làm việc đều đã có hồ sơ.",
     "pickEmployee": "Chọn nhân viên",
-    "sourceHeader": "Nguồn"
+    "sourceHeader": "Nguồn",
+    "publicMode": "Trang công khai",
+    "leftCompanyMode": "Thông báo đã nghỉ việc"
   },
   "ProfileFields": {
     "description": "Bật/tắt, bắt buộc, hiển thị và thứ tự các trường trên hồ sơ",
@@ -570,5 +634,110 @@
     "TOO_MANY_ITEMS": "Quá nhiều mục",
     "INVALID_TYPE": "Dữ liệu không hợp lệ",
     "UNKNOWN_FIELD": "Trường không tồn tại"
+  },
+  "Qr": {
+    "title": "Quản lý QR",
+    "pickCompany": "Chọn công ty đang làm việc ở thanh trên cùng để xem QR.",
+    "searchPlaceholder": "Tìm theo tên, email, mã NV, mã QR",
+    "allStatuses": "Mọi trạng thái",
+    "includeHistory": "Hiện cả QR cũ",
+    "employee": "Nhân viên",
+    "token": "Mã QR",
+    "status": "Trạng thái",
+    "expiresAt": "Hết hạn",
+    "scans": "Lượt quét",
+    "lastScan": "Quét gần nhất",
+    "noQr": "Chưa có mã QR nào",
+    "employmentLeft": "Đã nghỉ",
+    "leftNotice": "Trang thông báo đã nghỉ",
+    "card": "Mã QR",
+    "publicLink": "Đường dẫn công khai",
+    "openPublic": "Mở trang công khai",
+    "copyLink": "Sao chép",
+    "downloadPng": "Tải PNG",
+    "downloadSvg": "Tải SVG",
+    "noneYet": "Hồ sơ chưa có mã QR.",
+    "activatedAt": "Kích hoạt",
+    "createdAt": "Cấp ngày",
+    "reason": "Lý do",
+    "noExpiry": "Không hết hạn",
+    "activate": "Kích hoạt",
+    "suspend": "Tạm khóa",
+    "revoke": "Thu hồi",
+    "reissue": "Cấp QR mới",
+    "setExpiry": "Hạn dùng",
+    "history": "QR trước đây",
+    "suspendTitle": "Tạm khóa QR",
+    "suspendText": "Người quét sẽ thấy trang \"QR đang tạm khóa\". Có thể mở lại bất cứ lúc nào.",
+    "revokeTitle": "Thu hồi QR",
+    "revokeText": "Thu hồi là vĩnh viễn: mã QR đã in sẽ không dùng lại được. Muốn tiếp tục dùng danh thiếp phải cấp QR mới và in lại.",
+    "reissueTitle": "Cấp QR mới",
+    "reissueText": "Tạo mã QR mới (đường dẫn mới) cho hồ sơ. QR cũ vẫn ở trạng thái thu hồi/hết hạn.",
+    "reissueActivate": "Kích hoạt ngay",
+    "expiryTitle": "Đặt hạn dùng QR",
+    "expiryText": "Sau thời điểm này người quét sẽ thấy trang \"QR đã hết hạn\". Gia hạn QR đã hết hạn sẽ cho QR hoạt động lại với đường dẫn cũ.",
+    "expiryLabel": "Hết hạn lúc",
+    "clearExpiry": "Bỏ hạn dùng",
+    "reasonRequired": "Lý do (bắt buộc)",
+    "reasonOptional": "Lý do (không bắt buộc)",
+    "scanTitle": "Lượt quét",
+    "scanTotal": "Tổng lượt quét",
+    "scan30": "30 ngày qua",
+    "uniqueIps": "IP khác nhau (30 ngày)",
+    "scanAt": "Thời điểm",
+    "ip": "IP",
+    "device": "Thiết bị",
+    "outcome": "Kết quả",
+    "noScans": "Chưa có lượt quét",
+    "ipRetention": "IP được lưu {months} tháng rồi tự xóa; số lượt quét vẫn được giữ.",
+    "outcomes": {
+      "SHOWN": "Hiện danh thiếp",
+      "BLOCKED": "Bị chặn",
+      "LEFT_NOTICE": "Thông báo đã nghỉ"
+    },
+    "employeeHint": "Tải mã QR để in hoặc chia sẻ. Trạng thái QR do quản trị viên quản lý.",
+    "ipDeleted": "đã xóa"
+  },
+  "Offboard": {
+    "action": "Nghỉ việc",
+    "title": "Nghỉ việc: {name}",
+    "intro": "Chỉ áp dụng cho công ty này. Hồ sơ, QR và quyền của nhân viên ở công ty khác không thay đổi. Dữ liệu lịch sử không bị xóa.",
+    "effectiveDate": "Ngày nghỉ việc",
+    "reason": "Lý do",
+    "options": "Cách xử lý danh thiếp (chọn một hoặc nhiều)",
+    "QR_REVOKE": "Khóa QR ngay – thu hồi vĩnh viễn",
+    "QR_SUSPEND": "Khóa QR ngay – tạm khóa (mở lại được)",
+    "SHOW_LEFT_NOTICE": "Giữ QR, hiện trang \"không còn làm việc tại công ty\"",
+    "QR_EXPIRE_ON": "Duy trì QR đến ngày hết hạn",
+    "ARCHIVE_PROFILE": "Lưu trữ hồ sơ và ngừng công khai",
+    "REVOKE_EDIT": "Thu hồi quyền chỉnh sửa của nhân viên",
+    "qrExpiresAt": "QR hết hạn lúc",
+    "conflictHint": "Khóa QR ngay không đi cùng phương án giữ QR hoặc duy trì QR.",
+    "noProfile": "Nhân viên chưa có danh thiếp ở công ty này: chỉ ghi nhận nghỉ việc.",
+    "submit": "Xác nhận nghỉ việc",
+    "done": "Đã xử lý nghỉ việc cho {name}.",
+    "history": "Lịch sử xử lý nghỉ việc",
+    "historyEmpty": "Chưa có ghi nhận xử lý danh thiếp.",
+    "by": "Người thực hiện",
+    "at": "Thời điểm",
+    "reinstateNotice": "Đổi sang \"Đang hoạt động\" để nhân viên quay lại làm việc: hồ sơ cũ được dùng lại và bỏ trang \"đã nghỉ việc\". QR, lưu trữ và quyền sửa cần mở lại ở trang hồ sơ."
+  },
+  "Settings": {
+    "title": "Cài đặt hệ thống",
+    "description": "Áp dụng cho toàn hệ thống. Chỉ Super Admin xem và sửa.",
+    "qrSection": "Mã QR và trang công khai",
+    "publicBaseUrl": "Địa chỉ in trên QR",
+    "publicBaseUrlHint": "QR trỏ tới {example}. Đổi địa chỉ này sau khi đã in thẻ sẽ làm QR cũ không mở được nếu domain cũ ngừng hoạt động.",
+    "leftMessage": "Thông báo trên trang nhân viên đã nghỉ",
+    "leftMessageHint": "Bỏ trống để dùng câu mặc định.",
+    "supportContact": "Liên hệ hỗ trợ trên trang QR bị khóa",
+    "supportContactHint": "Ví dụ: số tổng đài hoặc email. Bỏ trống để ẩn.",
+    "privacySection": "Dữ liệu và upload",
+    "ipRetention": "Thời gian lưu IP lượt quét (tháng)",
+    "ipRetentionHint": "Quá thời gian này IP tự xóa (mỗi đêm), số lượt quét vẫn giữ. Mặc định {n} tháng.",
+    "maxUpload": "Dung lượng ảnh upload tối đa (MB)",
+    "maxUploadHint": "Mặc định {n} MB, tối đa 20 MB.",
+    "default": "Mặc định: {value}",
+    "saved": "Đã lưu cài đặt."
   }
 }

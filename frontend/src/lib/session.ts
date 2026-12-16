@@ -183,3 +183,21 @@ export async function logout(): Promise<void> {
     setCompanyId(null);
   }
 }
+
+/** Tải file nhị phân đã xác thực (ảnh QR…). 401 ⇒ refresh 1 lần. */
+export async function apiBlob(path: string, query?: ApiInit["query"]): Promise<Blob> {
+  const url = `/api/v1${buildPath(path, query)}`;
+  const send = async (token: string | null) =>
+    fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store" });
+  let res = await send(await getAccessToken());
+  if (res.status === 401) {
+    clearTokens();
+    const token = await refreshSession();
+    if (token) res = await send(token.access_token);
+  }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+    throw new ApiError(res.status, body?.error?.code ?? "HTTP_ERROR", body?.error?.message ?? res.statusText);
+  }
+  return res.blob();
+}

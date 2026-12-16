@@ -29,9 +29,12 @@ async def public_card(
     meta: Meta,
     response: Response,
     referer: Annotated[str | None, Header()] = None,
+    track: bool = True,
 ) -> PublicCardResponse:
+    """`track=false`: không ghi lượt quét (trang tự tải lại khi đổi ngôn ngữ)."""
     r = await service.resolve(db, token)
-    service.record_scan(db, r, ip=meta.ip_address, user_agent=meta.user_agent, referer=referer)
+    if track:
+        service.record_scan(db, r, ip=meta.ip_address, user_agent=meta.user_agent, referer=referer)
     out = await service.build_response(db, r)
     await db.commit()
     response.headers.update(_NO_INDEX)

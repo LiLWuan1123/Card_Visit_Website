@@ -34,7 +34,7 @@ export const workNav: NavItem[] = [
   { href: "/qr-management", key: "qr", icon: QrCode, phase: 5, adminOnly: true },
   { href: "/templates", key: "templates", icon: LayoutTemplate, phase: 6, adminOnly: true },
   { href: "/print", key: "print", icon: Printer, phase: 6, adminOnly: true },
-  { href: "/reports", key: "reports", icon: FileBarChart, phase: 5, adminOnly: true },
+  { href: "/reports", key: "reports", icon: FileBarChart, phase: 6, adminOnly: true }, // báo cáo tổng hợp dời sang Đợt 6
 ];
 
 export const systemNav: NavItem[] = [
