@@ -274,6 +274,13 @@ async def update_member(
     for key, value in changes.items():
         setattr(m, key, value)
     old_d, new_d = audit.diff(old, audit.snapshot(m, MEMBER_AUDIT_FIELDS))
+    if old_d.get("employment_status") == "TERMINATED":
+        # X7: quay lại làm việc ⇒ dùng lại hồ sơ cũ, bỏ trang "đã nghỉ việc".
+        # QR, trạng thái lưu trữ và quyền sửa do Super Admin mở lại thủ công.
+        profile = await db.scalar(select(CardProfile).where(CardProfile.membership_id == m.id))
+        if profile is not None and profile.public_mode != "NORMAL":
+            profile.public_mode = "NORMAL"
+            new_d["profile_public_mode"] = "NORMAL"
     if new_d:
         await audit.record(
             db,

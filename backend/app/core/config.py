@@ -28,8 +28,13 @@ class Settings(BaseSettings):
     # Bật Swagger ở /api/docs (mặc định tắt ở production).
     enable_docs: bool | None = None
 
-    # Số tháng giữ IP lượt quét QR (quyết định #8).
+    # Số tháng giữ IP lượt quét QR (quyết định #8). Giá trị mặc định; Super Admin
+    # đổi được trong Cài đặt hệ thống (bảng system_settings).
     qr_scan_ip_retention_months: int = 12
+
+    # Địa chỉ gốc in trong mã QR: <public_base_url>/card/<token>. Một domain chung
+    # (quyết định #12). Cài đặt hệ thống có thể ghi đè.
+    public_base_url: str = "http://localhost"
 
     # ---- Đăng nhập (Đợt 3) ----
     access_token_minutes: int = 15
