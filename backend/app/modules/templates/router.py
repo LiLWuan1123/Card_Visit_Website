@@ -169,6 +169,10 @@ async def _detail(db: AsyncSession, template_id: uuid.UUID) -> TemplateDetail:
     return TemplateDetail(**base.model_dump(), versions=out)
 
 
+def _sample_data() -> dict:
+    return {k: dict(v) if isinstance(v, dict) else v for k, v in service.SAMPLE_DATA.items()}
+
+
 def _item(
     version_id: uuid.UUID | None, pair: tuple[str, str], spec: PrintSpec, warnings: list[str]
 ) -> PreviewItem:
@@ -586,12 +590,20 @@ async def preview(body: PreviewRequest, auth: CurrentAuth, db: DB) -> PreviewRes
                 Membership.user_id == target, Membership.company_id == company.id
             )
         )
-        data = {}
+        if membership is None:
+            # Super Admin xem trước mẫu với công ty thật nhưng không phải nhân viên ở đó.
+            data = _sample_data()
+            data["business"].update(
+                company_name=company.display_name or company.name,
+                office_address=company.address,
+            )
+        else:
+            data = {}
         qr_url = qr_service.public_url(base_url, "xem-truoc")
         warnings.append("QR_SAMPLE")
     else:
         membership = None
-        data = {k: dict(v) if isinstance(v, dict) else v for k, v in service.SAMPLE_DATA.items()}
+        data = _sample_data()
         qr_url = qr_service.public_url(base_url, "xem-truoc")
         warnings.append("QR_SAMPLE")
 

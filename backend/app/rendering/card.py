@@ -361,8 +361,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background:
 .crop.h { height: .1mm; }
 .crop.v { width: .1mm; }
 .guide { position: absolute; pointer-events: none; }
-.trim-guide { outline: .15mm solid rgba(220, 38, 38, .85); }
-.safe-guide { outline: .15mm dashed rgba(37, 99, 235, .85); }
+.trim-guide { border: .15mm solid rgba(220, 38, 38, .85); }
+.safe-guide { border: .15mm dashed rgba(37, 99, 235, .85); }
 """
 
 _env = Environment(

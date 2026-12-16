@@ -102,7 +102,8 @@ async def test_concept_templates_seeded_and_available(as_emp_a, as_admin, world)
     assert detail["versions"][0]["published_at"] is not None
     # Nhân viên không quản lý thư viện mẫu, không xem mẫu công ty khác.
     assert (await as_emp_a.get(f"{API}/templates")).status_code == 403
-    assert (await as_emp_a.get(f"{API}/companies/{world.company_b.id}/templates")).status_code == 404
+    res = await as_emp_a.get(f"{API}/companies/{world.company_b.id}/templates")
+    assert res.status_code == 404
 
 
 async def test_company_template_draft_publish_versioning(as_admin, as_emp_a, as_emp_b, world):
@@ -143,15 +144,19 @@ async def test_company_template_draft_publish_versioning(as_admin, as_emp_a, as_
     res = await as_admin.post(f"{API}/templates/{t['id']}/versions", json={})
     assert res.status_code == 409 and res.json()["error"]["code"] == "TEMPLATE_DRAFT_EXISTS"
     # Bỏ nháp.
-    d2 = res = await as_admin.delete(
-        f"{API}/templates/{t['id']}/versions/{(await as_admin.get(f'{API}/templates/{t['id']}')).json()['draft_version']['id']}"
-    )
+    draft_id = (await as_admin.get(f"{API}/templates/{t['id']}")).json()["draft_version"]["id"]
+    d2 = await as_admin.delete(f"{API}/templates/{t['id']}/versions/{draft_id}")
     assert d2.status_code == 200 and d2.json()["draft_version"] is None
 
     # Mã trùng trong cùng phạm vi.
     res = await as_admin.post(
         f"{API}/templates",
-        json={"scope": "COMPANY", "company_id": str(world.company_a.id), "code": t["code"], "name": "x"},
+        json={
+            "scope": "COMPANY",
+            "company_id": str(world.company_a.id),
+            "code": t["code"],
+            "name": "x",
+        },
     )
     assert res.status_code == 409
 
@@ -217,7 +222,9 @@ async def test_profile_template_choice_and_change_keeps_qr(as_admin, as_emp_a, w
     # Đổi mẫu không tạo QR mới.
     assert p2["qr"]["token"] == token
     async with SessionLocal() as db:
-        n = len((await db.scalars(select(QrCode).where(QrCode.profile_id == uuid.UUID(p["id"])))).all())
+        n = len(
+            (await db.scalars(select(QrCode).where(QrCode.profile_id == uuid.UUID(p["id"])))).all()
+        )
     assert n == 1
 
     # Chọn lại đúng mẫu đang dùng ⇒ không có thay đổi.
@@ -412,7 +419,9 @@ async def test_export_check_reasons_and_batch_pdf(as_admin, as_emp_a, make_clien
 
     # Nhân viên không in hàng loạt.
     assert (
-        await as_emp_a.post(f"{API}/exports/cards/check", json={"company_id": str(world.company_a.id)})
+        await as_emp_a.post(
+            f"{API}/exports/cards/check", json={"company_id": str(world.company_a.id)}
+        )
     ).status_code == 403
 
     res = await as_admin.post(

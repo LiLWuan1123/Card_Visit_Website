@@ -35,6 +35,7 @@ import type {
   VersionSummary,
 } from "@/lib/types";
 import { QrPanel } from "@/components/qr/qr-panel";
+import { ProfileCardPanel } from "@/components/templates/profile-card-panel";
 import { FieldValueView, ProfileDataView, useFieldLabel } from "./fields";
 
 const VERSIONS_PAGE = 10;
@@ -93,6 +94,8 @@ export function ProfileDetailView({ profileId, basePath, saved = false }: { prof
       />
       {saved && <Alert tone="success">{t("savedLive")}</Alert>}
       {!p.can_edit && p.status !== "ARCHIVED" && !isSuperAdmin && <Alert tone="info">{t("readOnlyNotice")}</Alert>}
+
+      <ProfileCardPanel profile={p} onChanged={onChanged} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2" title={t("currentContent", { n: p.current_version?.version_number ?? "—" })}>

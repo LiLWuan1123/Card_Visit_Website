@@ -137,32 +137,35 @@ Trang frontend: `/{locale}/card/{token}` (đường dẫn in trên QR dùng `/ca
 
 | Method | Endpoint | Phạm vi | Mô tả |
 |--------|----------|---------|-------|
-| GET | `/templates` | S, U | Mẫu công ty được dùng: mẫu riêng + mẫu chung đã cấp |
-| POST | `/templates` | S | Tạo mẫu chung (`company_id` rỗng) hoặc mẫu riêng một công ty |
-| GET / PATCH | `/templates/{id}` | S | Chi tiết / sửa thông tin chung |
-| GET | `/templates/{id}/versions` | S | Lịch sử version |
-| POST | `/templates/{id}/versions` | S | Tạo version mới (bản nháp) |
-| POST | `/templates/{id}/versions/{v}/publish` | S | Phát hành, từ đó bất biến |
-| PUT | `/templates/{id}/grants` | S | Cấp quyền mẫu chung cho các công ty |
+| GET | `/templates` | S | Thư viện mẫu (lọc `scope`, `company_id`, `status`) |
+| POST | `/templates` | S | Tạo mẫu chung (`SYSTEM`) hoặc mẫu riêng một công ty (`COMPANY`), kèm bản nháp v1 |
+| GET / PATCH | `/templates/{id}` | S | Chi tiết (phiên bản hiện tại, bản nháp, lịch sử, công ty được cấp) / sửa tên, mô tả, trạng thái, `available_to_all` |
+| POST | `/templates/{id}/versions` | S | Tạo bản nháp từ phiên bản hiện tại (409 `TEMPLATE_DRAFT_EXISTS`) |
+| PUT / DELETE | `/templates/{id}/versions/{v}` | S | Sửa / bỏ bản nháp (bản đã phát hành bất biến) |
+| POST | `/templates/{id}/versions/{v}/publish` | S | Phát hành; `apply_to_profiles=true` ⇒ hồ sơ đang dùng mẫu chuyển sang bản mới |
+| PUT | `/templates/{id}/grants` | S | Cấp mẫu chung cho các công ty |
+| GET | `/companies/{id}/templates` | S, U | Mẫu công ty được dùng (mẫu riêng + mẫu chung đã cấp) và mẫu mặc định |
 | PUT | `/companies/{id}/default-template` | S | Đặt mẫu mặc định |
+| POST | `/templates/preview` | S, U | HTML xem trước 2 mặt cho hồ sơ / dữ liệu form / dữ liệu mẫu; `config` (bản nháp) chỉ Super Admin |
+| PUT | `/profiles/{id}/template` | S, U | Đổi mẫu hồ sơ (phiên bản `TEMPLATE_CHANGE`, QR không đổi) |
 
 ## 11. Exports – in ấn (Đợt 6)
 
 | Method | Endpoint | Phạm vi | Mô tả |
 |--------|----------|---------|-------|
-| POST | `/exports/cards/check` | S | Kiểm tra trước: trả danh sách đủ/không đủ điều kiện + lý do |
-| POST | `/exports/cards` | S | Xếp hàng xuất PDF (1 hoặc nhiều hồ sơ, mẫu, thông số in) |
+| POST | `/exports/cards/check` | S | Kiểm tra trước theo `profile_ids` hoặc bộ lọc công ty/phòng ban/chức danh: đủ/không đủ điều kiện + lý do |
+| POST | `/exports/cards` | S | Tạo lần xuất (`SINGLE` chạy ngay, `BATCH` qua worker); mẫu ghi đè, `bleed_mm`, `crop_marks` |
 | GET | `/exports` | S | Lịch sử xuất |
-| GET | `/exports/{id}` | S | Trạng thái + từng dòng |
+| GET | `/exports/{id}` | S | Trạng thái + từng dòng (bỏ qua kèm lý do) |
 | GET | `/exports/{id}/download` | S | Tải PDF |
-| GET | `/me/profiles/{id}/pdf` | U | Nhân viên tải danh thiếp của mình (nếu được cấp quyền) |
+| GET | `/me/profiles/{id}/pdf` | U | Nhân viên tải danh thiếp của mình (cần quyền `export.own`) |
 
 ## 12. Audit, báo cáo, hệ thống
 
 | Method | Endpoint | Phạm vi | Đợt | Mô tả |
 |--------|----------|---------|-----|-------|
 | GET | `/audit-logs` | S | 3+ | Nhật ký (lọc thực thể, người, thời gian) |
-| GET | `/reports/overview` | S | 6 | Số hồ sơ, QR theo trạng thái, lượt quét theo ngày |
+| GET | `/reports/overview` | S | 6 | Số hồ sơ, QR theo trạng thái, lượt quét theo ngày (`days` 7–365, lọc `company_id`), mẫu đang dùng, top hồ sơ |
 | GET | `/dashboard` | S, U | 3+ | Số liệu dashboard theo vai trò |
 | POST | `/uploads/images` | U | 3 | Upload ảnh (avatar, logo), trả đường dẫn |
 | GET / PATCH | `/system/settings` | S | 5 | Cấu hình toàn cục: `public_base_url`, `qr_scan_ip_retention_months`, `max_upload_mb`, `left_company_message`, `support_contact` |

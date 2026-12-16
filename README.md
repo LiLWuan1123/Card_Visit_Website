@@ -22,7 +22,7 @@ Thiết kế chi tiết (kiến trúc, ERD, API, phân quyền, workflow) nằm 
 | 3 | Đăng nhập, phân quyền, công ty, nhân viên | ✅ |
 | 4 | Hồ sơ, lịch sử phiên bản | ✅ |
 | 5 | QR, trang công khai, nghỉ việc, cài đặt hệ thống | ✅ |
-| 6 | Mẫu, xem trước, PDF, in hàng loạt | ⏳ |
+| 6 | Mẫu, xem trước, PDF, in hàng loạt, báo cáo | ✅ |
 
 **Đợt 2 có:** compose 5 service (frontend, backend, worker, db, redis) + Nginx và sao lưu ở production;
 migration đầu tiên tạo **toàn bộ 25 bảng lõi** kèm ràng buộc; dữ liệu tham chiếu (vai trò `EMPLOYEE`,
@@ -42,7 +42,7 @@ nhật ký hoạt động, upload ảnh. Đổi phòng ban/chức danh/mã NV/t�
 (`ORG_SYNC`). Giao diện tiếng Việt mặc định, có tiếng Anh. 46 test backend (phân quyền, truy cập chéo công ty,
 luồng đăng nhập).
 
-**Chưa có (theo kế hoạch):** mẫu danh thiếp, xem trước 2 mặt, PDF, in hàng loạt và màn hình báo cáo tổng hợp (Đợt 6).
+**Đã hoàn thành đủ 6 đợt theo lộ trình.**
 
 ## Chạy nhanh (môi trường dev)
 
@@ -299,3 +299,40 @@ Quy tắc nghiệp vụ:
 5. Màn hình báo cáo tổng hợp (`/reports`) chuyển sang Đợt 6; Đợt 5 có thống kê lượt quét theo từng hồ sơ và số lượt quét
    ở danh sách QR.
 6. `GET /public/cards/{token}` luôn trả 200 kèm `state` để trang hiện đúng thông báo.
+
+## Mẫu danh thiếp, PDF, in hàng loạt, báo cáo (Đợt 6)
+
+| Màn hình | Ai dùng | Nội dung |
+|----------|---------|----------|
+| `/templates` | Super Admin | Thư viện mẫu: mẫu chung (4 mẫu hệ thống: Luxury Black & Gold, Corporate Blue, Minimal White, Modern Green) và mẫu riêng từng công ty; đặt mẫu mặc định cho công ty đang chọn |
+| `/templates/{id}` | Super Admin | Sửa bản nháp với xem trước trực tiếp 2 mặt (khung cắt, vùng an toàn, bleed), phát hành phiên bản, lịch sử phiên bản, cấp mẫu chung cho công ty, ngừng dùng |
+| Bước "Mẫu & xem trước" trong form hồ sơ · thẻ "Danh thiếp in" ở trang hồ sơ | Chủ hồ sơ / Super Admin | Chọn mẫu, xem trước 2 mặt bằng dữ liệu thật, đổi mẫu (**QR giữ nguyên**), tải PDF |
+| `/print` | Super Admin | In hàng loạt: lọc công ty/phòng ban/chức danh, kiểm tra điều kiện (hồ sơ không đủ điều kiện kèm lý do), chọn mẫu ghi đè, bleed, dấu cắt; lịch sử xuất và tải lại |
+| `/reports` | Super Admin | Tổng quan: hồ sơ, QR theo trạng thái, lượt quét theo ngày, mẫu đang dùng, hồ sơ được quét nhiều nhất, theo công ty |
+
+Quy tắc nghiệp vụ:
+
+- Mẫu là cấu hình khai báo (bố cục mặt trước/sau, màu, font, trường hiển thị, vị trí/cỡ/màu QR có kiểm tra độ tương phản).
+  Một renderer HTML (đơn vị mm) dùng chung cho xem trước và PDF; dữ liệu luôn được escape.
+- Phiên bản mẫu đã phát hành là bất biến; mỗi mẫu tối đa 1 bản nháp. Hồ sơ giữ phiên bản mẫu đã chọn; phát hành bản mới chỉ
+  áp vào hồ sơ đang dùng mẫu đó khi chọn "Áp dụng cho hồ sơ đang dùng" (tạo phiên bản hồ sơ mới).
+- Mẫu công ty được dùng = mẫu riêng của công ty + mẫu chung "cho mọi công ty" hoặc đã cấp. Hồ sơ không chọn mẫu sẽ dùng mẫu
+  mặc định của công ty. Đổi mẫu tạo phiên bản hồ sơ `TEMPLATE_CHANGE`, không đổi QR.
+- PDF: 90×54 mm, 2 mặt mỗi hồ sơ, vector (chữ + QR SVG) nên đạt ≥300 DPI, bleed 0–5 mm (mặc định 2), vùng an toàn 3 mm,
+  tùy chọn dấu cắt. Render bằng Chromium headless (Playwright) với JS tắt, chặn mạng; ảnh nhúng từ `MEDIA_ROOT`.
+- Xuất 1 hồ sơ chạy ngay trong request; xuất hàng loạt chạy ở worker (`render_export`, từng lô `EXPORT_CHUNK_SIZE`,
+  tối đa `EXPORT_MAX_PROFILES`). File PDF lưu ở `PRIVATE_ROOT` (volume `private`), chỉ tải qua API có xác thực.
+- Hồ sơ bị loại khi in kèm lý do: chưa có hồ sơ, nhân viên đã nghỉ, công ty ngừng hoạt động, hồ sơ lưu trữ/khóa/tắt công khai,
+  chưa có phiên bản, thiếu QR hoặc QR không hoạt động, mẫu không còn dùng được.
+
+### Ghi chú thiết kế phát sinh ở Đợt 6
+
+1. Migration `0005_templates_exports`: thêm cột cho `card_templates`, `card_template_versions` (ghi chú, người tạo, 1 bản
+   nháp/mẫu), `card_exports`/`card_export_items` (mẫu, kết quả, lỗi); `companies.default_template_id` thay
+   `default_template_version_id` (mặc định luôn theo phiên bản mới nhất); seed 4 mẫu hệ thống.
+2. Nhân viên tự tải PDF danh thiếp của mình cần quyền `export.own`, **mặc định chưa cấp** cho vai trò Nhân viên (Super Admin
+   cấp ở màn hình vai trò). Nhân viên vẫn chọn/đổi mẫu và xem trước.
+3. Image Docker backend cài Chromium headless shell + font Noto/Liberation/DejaVu (đủ tiếng Việt). Chạy test ngoài Docker:
+   đặt `PDF_CHROMIUM_PATH` tới Chromium có sẵn.
+4. Xem trước dùng `POST /templates/preview` trả HTML hoàn chỉnh, hiển thị trong iframe sandbox.
+
