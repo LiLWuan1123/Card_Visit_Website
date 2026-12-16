@@ -1,0 +1,58 @@
+# Production: build bản tối ưu, chỉ Nginx mở cổng ra ngoài, có sao lưu DB hằng ngày.
+services:
+  backend:
+    build:
+      target: prod
+    environment:
+      APP_ENV: production
+
+  worker:
+    build:
+      target: prod
+    environment:
+      APP_ENV: production
+
+  frontend:
+    build:
+      target: prod
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/srv/media:ro
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+
+  pg-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/dbc-$$(date -u +%Y%m%d-%H%M%S).dump
+          pg_dump -Fc -f "$$f" && echo "backup ok: $$f"
+          ls -1t /backups/*.dump | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  backups:

@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* Bảng màu Navy / Gold */
+@theme {
+  --color-navy-50: #eef2f9;
+  --color-navy-100: #d5deef;
+  --color-navy-500: #2f4a7f;
+  --color-navy-700: #1b2f57;
+  --color-navy-800: #14233f;
+  --color-navy-900: #0d172b;
+  --color-gold-300: #e9cf8c;
+  --color-gold-400: #dcb95f;
+  --color-gold-500: #c9a13b;
+  --color-gold-600: #a8842a;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+  font-family: var(--font-sans);
+}

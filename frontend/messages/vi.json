@@ -1,0 +1,90 @@
+{
+  "App": {
+    "name": "Danh thiếp điện tử",
+    "tagline": "Quản lý danh thiếp và mã QR cho nhân viên"
+  },
+  "Locale": {
+    "label": "Ngôn ngữ",
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "Nav": {
+    "dashboard": "Tổng quan",
+    "myCards": "Danh thiếp của tôi",
+    "profiles": "Hồ sơ",
+    "employees": "Nhân viên",
+    "organization": "Tổ chức",
+    "profileFields": "Trường hồ sơ",
+    "qr": "Quản lý QR",
+    "templates": "Mẫu danh thiếp",
+    "print": "In ấn",
+    "reports": "Báo cáo",
+    "companies": "Công ty",
+    "users": "Tài khoản",
+    "auditLogs": "Nhật ký hoạt động",
+    "settings": "Cài đặt",
+    "groupWork": "Công việc",
+    "groupSystem": "Hệ thống",
+    "companySwitcher": "Công ty đang làm việc",
+    "noCompany": "Chưa chọn công ty",
+    "logout": "Đăng xuất"
+  },
+  "Dashboard": {
+    "title": "Tổng quan",
+    "welcome": "Bộ khung hệ thống đã sẵn sàng. Các chức năng sẽ được bổ sung theo từng đợt.",
+    "systemStatus": "Trạng thái hệ thống",
+    "api": "API",
+    "database": "Cơ sở dữ liệu",
+    "redis": "Redis",
+    "migration": "Phiên bản migration",
+    "ok": "Hoạt động",
+    "error": "Lỗi",
+    "unreachable": "Không kết nối được API",
+    "roadmap": "Lộ trình",
+    "phase": "Đợt {n}",
+    "phases": {
+      "1": "Phân tích, kiến trúc, ERD",
+      "2": "Dựng project, Docker, database",
+      "3": "Đăng nhập, phân quyền, công ty, nhân viên",
+      "4": "Hồ sơ và lịch sử phiên bản",
+      "5": "QR và trang công khai",
+      "6": "Mẫu, xem trước, PDF, in hàng loạt"
+    },
+    "done": "Đã xong",
+    "current": "Đang làm",
+    "next": "Sắp tới"
+  },
+  "ComingSoon": {
+    "title": "Chức năng đang được xây dựng",
+    "description": "Màn hình này sẽ có ở {phase}.",
+    "back": "Về trang tổng quan"
+  },
+  "Auth": {
+    "loginTitle": "Đăng nhập",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "submit": "Đăng nhập",
+    "notYet": "Chức năng đăng nhập sẽ hoạt động từ Đợt 3.",
+    "forgot": "Quên mật khẩu?",
+    "forgotTitle": "Quên mật khẩu",
+    "forgotHelp": "Vui lòng liên hệ Super Admin để được đặt lại mật khẩu. Lần đăng nhập sau, hệ thống sẽ yêu cầu bạn tạo mật khẩu mới.",
+    "backToLogin": "Quay lại đăng nhập"
+  },
+  "PublicCard": {
+    "title": "Danh thiếp",
+    "placeholder": "Trang danh thiếp công khai sẽ hoạt động từ Đợt 5.",
+    "token": "Mã: {token}"
+  },
+  "NotFound": {
+    "title": "Không tìm thấy trang",
+    "back": "Về trang chủ"
+  },
+  "Errors": {
+    "NOT_FOUND": "Không tìm thấy dữ liệu",
+    "PERMISSION_DENIED": "Bạn không có quyền thực hiện thao tác này",
+    "UNAUTHORIZED": "Bạn cần đăng nhập",
+    "VALIDATION_ERROR": "Dữ liệu không hợp lệ",
+    "CONFLICT": "Dữ liệu bị xung đột",
+    "INTERNAL_ERROR": "Đã có lỗi xảy ra, vui lòng thử lại sau"
+  }
+}

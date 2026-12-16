@@ -1,0 +1,38 @@
+# Dev: hot reload, mở cổng ra máy để truy cập thẳng (không có Nginx).
+services:
+  db:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  backend:
+    build:
+      target: dev
+    environment:
+      LOG_JSON: ${LOG_JSON:-false}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+
+  worker:
+    build:
+      target: dev
+    command: ["arq", "app.worker.main.WorkerSettings", "--watch", "app"]
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      target: dev
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next

@@ -1,0 +1,26 @@
+"""Health, Swagger và định dạng lỗi thống nhất."""
+
+
+async def test_health_reports_database_and_migration(client):
+    res = await client.get("/api/v1/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["database"]["status"] == "ok"
+    assert body["migration"] == "0001_initial"
+    assert body["redis"]["status"] in ("ok", "error")
+    assert res.headers["X-Request-ID"]
+
+
+async def test_openapi_available_outside_production(client):
+    res = await client.get("/api/openapi.json")
+    assert res.status_code == 200
+    assert "/api/v1/health" in res.json()["paths"]
+
+
+async def test_not_found_uses_error_envelope(client):
+    res = await client.get("/api/v1/khong-ton-tai", headers={"X-Request-ID": "abc123"})
+    assert res.status_code == 404
+    error = res.json()["error"]
+    assert error["code"] == "NOT_FOUND"
+    assert error["request_id"] == "abc123"
+    assert res.headers["X-Request-ID"] == "abc123"

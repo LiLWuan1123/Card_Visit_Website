@@ -1,0 +1,90 @@
+{
+  "App": {
+    "name": "Digital Business Card",
+    "tagline": "Manage business cards and QR codes for employees"
+  },
+  "Locale": {
+    "label": "Language",
+    "vi": "Tiếng Việt",
+    "en": "English"
+  },
+  "Nav": {
+    "dashboard": "Dashboard",
+    "myCards": "My cards",
+    "profiles": "Profiles",
+    "employees": "Employees",
+    "organization": "Organization",
+    "profileFields": "Profile fields",
+    "qr": "QR management",
+    "templates": "Card templates",
+    "print": "Printing",
+    "reports": "Reports",
+    "companies": "Companies",
+    "users": "Accounts",
+    "auditLogs": "Audit log",
+    "settings": "Settings",
+    "groupWork": "Work",
+    "groupSystem": "System",
+    "companySwitcher": "Current company",
+    "noCompany": "No company selected",
+    "logout": "Sign out"
+  },
+  "Dashboard": {
+    "title": "Dashboard",
+    "welcome": "The system skeleton is ready. Features will be added phase by phase.",
+    "systemStatus": "System status",
+    "api": "API",
+    "database": "Database",
+    "redis": "Redis",
+    "migration": "Migration revision",
+    "ok": "Running",
+    "error": "Error",
+    "unreachable": "Cannot reach the API",
+    "roadmap": "Roadmap",
+    "phase": "Phase {n}",
+    "phases": {
+      "1": "Analysis, architecture, ERD",
+      "2": "Project setup, Docker, database",
+      "3": "Sign-in, permissions, companies, employees",
+      "4": "Profiles and version history",
+      "5": "QR codes and public page",
+      "6": "Templates, preview, PDF, batch printing"
+    },
+    "done": "Done",
+    "current": "In progress",
+    "next": "Upcoming"
+  },
+  "ComingSoon": {
+    "title": "This feature is under construction",
+    "description": "This screen arrives in {phase}.",
+    "back": "Back to dashboard"
+  },
+  "Auth": {
+    "loginTitle": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "notYet": "Sign-in will work from Phase 3.",
+    "forgot": "Forgot password?",
+    "forgotTitle": "Forgot password",
+    "forgotHelp": "Please contact a Super Admin to reset your password. You will be asked to create a new password the next time you sign in.",
+    "backToLogin": "Back to sign in"
+  },
+  "PublicCard": {
+    "title": "Business card",
+    "placeholder": "The public card page will work from Phase 5.",
+    "token": "Code: {token}"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  },
+  "Errors": {
+    "NOT_FOUND": "Not found",
+    "PERMISSION_DENIED": "You do not have permission to do this",
+    "UNAUTHORIZED": "Please sign in",
+    "VALIDATION_ERROR": "Invalid data",
+    "CONFLICT": "Data conflict",
+    "INTERNAL_ERROR": "Something went wrong, please try again later"
+  }
+}
