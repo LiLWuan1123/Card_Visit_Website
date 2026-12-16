@@ -20,6 +20,10 @@ os.environ.setdefault("LOG_JSON", "false")
 os.environ["LOGIN_RATE_LIMIT_PER_MINUTE"] = "0"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["MEDIA_ROOT"] = os.path.join(tempfile.gettempdir(), "dbc-test-media")
+os.environ["PRIVATE_ROOT"] = os.path.join(tempfile.gettempdir(), "dbc-test-private")
+# Xuất PDF hàng loạt chạy ngay trong request (không cần worker).
+os.environ["EXPORT_INLINE"] = "true"
+os.environ.setdefault("EXPORT_CHUNK_SIZE", "2")
 
 
 def _dsn(database: str) -> str:

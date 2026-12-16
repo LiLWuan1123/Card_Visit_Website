@@ -43,9 +43,11 @@ from app.modules.profiles.schemas import (
     ProfileStatus,
     ProfileStatusUpdate,
     ProfileSummary,
+    ProfileTemplateInfo,
     ProfileUpdate,
     QrBrief,
     RestoreRequest,
+    TemplateChange,
     VersionCompare,
     VersionDetail,
     VersionSummary,
@@ -53,6 +55,8 @@ from app.modules.profiles.schemas import (
 from app.modules.profiles.service import append_version, diff_data, issue_qr
 from app.modules.qr.models import QrCode
 from app.modules.qr.service import effective_status
+from app.modules.templates import service as template_service
+from app.modules.templates.models import CardTemplate, CardTemplateVersion
 from app.modules.users.models import User
 
 router = APIRouter(tags=["profiles"])
@@ -142,16 +146,79 @@ async def _detail(db: AsyncSession, auth: AuthContext, profile_id: uuid.UUID) ->
         .execution_options(populate_existing=True)
     )
     row = (await db.execute(stmt)).one()
-    profile, version = row[0], row[4]
+    profile, company, version = row[0], row[1], row[4]
+    editable = await can_edit(db, auth, profile)
     return ProfileDetail(
         **_summary_fields(row),
         membership_id=profile.membership_id,
         brand_id=profile.brand_id,
         lock_version=profile.lock_version,
         created_at=profile.created_at,
-        can_edit=await can_edit(db, auth, profile),
+        can_edit=editable,
+        can_change_template=editable and await _can_use_templates(db, auth, profile),
+        can_download_pdf=await can_download_pdf(db, auth, profile),
+        template=await template_info(db, company, version),
         current_version=await _version_out(db, profile, version, detail=True) if version else None,
     )
+
+
+async def template_info(
+    db: AsyncSession, company: Company, version: ProfileVersion | None
+) -> ProfileTemplateInfo | None:
+    tv_id = version.template_version_id if version else None
+    tv = await template_service.resolve_version(db, company, tv_id)
+    if tv is None:
+        return None
+    t = await db.get(CardTemplate, tv.template_id)
+    latest = (
+        await db.get(CardTemplateVersion, t.current_version_id)
+        if t.current_version_id and t.current_version_id != tv.id
+        else None
+    )
+    return ProfileTemplateInfo(
+        template_id=t.id,
+        template_name=t.name,
+        template_status=t.status,
+        version_id=tv.id,
+        version_number=tv.version_number,
+        is_default=tv_id is None,
+        latest_version_id=latest.id if latest else None,
+        latest_version_number=latest.version_number if latest else None,
+    )
+
+
+async def _can_use_templates(db: AsyncSession, auth: AuthContext, profile: CardProfile) -> bool:
+    if auth.is_super_admin:
+        return True
+    membership = await active_membership(db, auth.user_id, profile.company_id)
+    return membership is not None and await has_permission(db, membership, "template.use")
+
+
+async def can_download_pdf(db: AsyncSession, auth: AuthContext, profile: CardProfile) -> bool:
+    """Super Admin: mọi hồ sơ. Nhân viên: hồ sơ của mình khi vai trò có quyền export.own."""
+    if auth.is_super_admin:
+        return True
+    if profile.user_id != auth.user_id or profile.status == "ARCHIVED":
+        return False
+    membership = await active_membership(db, auth.user_id, profile.company_id)
+    return membership is not None and await has_permission(db, membership, "export.own")
+
+
+async def _pick_template(
+    db: AsyncSession,
+    auth: AuthContext,
+    profile: CardProfile,
+    template_version_id: uuid.UUID,
+    current_tv: uuid.UUID | None,
+) -> uuid.UUID:
+    if template_version_id != current_tv and not await _can_use_templates(db, auth, profile):
+        raise PermissionDeniedError(
+            "Bạn không được đổi mẫu danh thiếp", code="TEMPLATE_USE_FORBIDDEN"
+        )
+    version = await template_service.ensure_selectable(
+        db, profile.company_id, template_version_id, keep_id=current_tv
+    )
+    return version.id
 
 
 async def _check_brand(db: AsyncSession, company_id: uuid.UUID, brand_id: uuid.UUID | None) -> None:
@@ -310,6 +377,14 @@ async def create_profile(
         await db.rollback()
         raise ConflictError("Đã có hồ sơ ở công ty này", code="PROFILE_ALREADY_EXISTS") from None
 
+    if body.template_version_id is not None:
+        template_version_id = await _pick_template(
+            db, auth, profile, body.template_version_id, None
+        )
+    else:
+        default = await template_service.default_template_version(db, company)
+        template_version_id = default.id if default else None
+
     fields = await effective_fields(db, company.id)
     data = build_profile_data(
         fields,
@@ -325,6 +400,7 @@ async def create_profile(
         source="CREATE",
         actor_id=auth.user_id,
         change_note=body.change_note,
+        template_version_id=template_version_id,
     )
     qr = await issue_qr(db, profile)
     await audit.record(
@@ -365,8 +441,11 @@ async def _save_new_version(
     change_note: str | None,
     restored_from: ProfileVersion | None = None,
     brand_changed: bool = False,
+    template_version_id: uuid.UUID | None = None,
 ) -> ProfileVersion:
     current = await db.get(ProfileVersion, profile.current_version_id)
+    current_tv = current.template_version_id if current else None
+    new_tv = template_version_id if template_version_id is not None else current_tv
     fields = await effective_fields(db, profile.company_id)
     data = build_profile_data(
         fields,
@@ -375,8 +454,12 @@ async def _save_new_version(
         await business_snapshot(db, profile),
         is_admin=auth.is_super_admin,
     )
-    if current is not None and data == current.data and not brand_changed:
+    data_same = current is not None and data == current.data
+    if data_same and not brand_changed and new_tv == current_tv:
         raise BusinessRuleError("Không có thay đổi nào", code="PROFILE_NO_CHANGES")
+    if data_same and not brand_changed and source in ("EDIT", "ADMIN_EDIT"):
+        # Chỉ đổi mẫu: QR giữ nguyên, ghi rõ nguồn thay đổi.
+        source = "TEMPLATE_CHANGE"
     return await append_version(
         db,
         profile,
@@ -384,7 +467,7 @@ async def _save_new_version(
         source=source,
         actor_id=auth.user_id,
         change_note=change_note,
-        template_version_id=current.template_version_id if current else None,
+        template_version_id=new_tv,
         restored_from_id=restored_from.id if restored_from else None,
     )
 
@@ -403,6 +486,17 @@ async def update_profile(
         profile.brand_id = body.brand_id
         brand_changed = True
 
+    template_version_id = None
+    if body.template_version_id is not None:
+        current = await db.get(ProfileVersion, profile.current_version_id)
+        template_version_id = await _pick_template(
+            db,
+            auth,
+            profile,
+            body.template_version_id,
+            current.template_version_id if current else None,
+        )
+
     source = "EDIT" if profile.user_id == auth.user_id else "ADMIN_EDIT"
     version = await _save_new_version(
         db,
@@ -412,7 +506,9 @@ async def update_profile(
         source=source,
         change_note=body.change_note,
         brand_changed=brand_changed,
+        template_version_id=template_version_id,
     )
+    source = version.source
     await audit.record(
         db,
         actor_id=auth.user_id,
@@ -421,6 +517,46 @@ async def update_profile(
         entity_id=profile.id,
         company_id=profile.company_id,
         new_data={"version_number": version.version_number, "source": source},
+        meta=meta,
+    )
+    await db.commit()
+    return await _detail(db, auth, profile.id)
+
+
+@router.put("/profiles/{profile_id}/template", response_model=ProfileDetail)
+async def change_template(
+    profile_id: uuid.UUID, body: TemplateChange, auth: CurrentAuth, db: DB, meta: Meta
+) -> ProfileDetail:
+    """Đổi mẫu = phiên bản hồ sơ mới (TEMPLATE_CHANGE), cùng dữ liệu, QR giữ nguyên."""
+    profile = await readable_profile(db, auth, profile_id, for_update=True)
+    await ensure_can_edit(db, auth, profile)
+    _check_lock(profile, body.lock_version)
+    current = await db.get(ProfileVersion, profile.current_version_id)
+    if current is None:
+        raise BusinessRuleError("Hồ sơ chưa có phiên bản", code="PROFILE_NO_VERSION")
+    if body.template_version_id == current.template_version_id:
+        raise BusinessRuleError("Hồ sơ đang dùng mẫu này", code="PROFILE_NO_CHANGES")
+    tv_id = await _pick_template(
+        db, auth, profile, body.template_version_id, current.template_version_id
+    )
+    version = await append_version(
+        db,
+        profile,
+        data=current.data,
+        source="TEMPLATE_CHANGE",
+        actor_id=auth.user_id,
+        change_note=body.change_note,
+        template_version_id=tv_id,
+    )
+    await audit.record(
+        db,
+        actor_id=auth.user_id,
+        action="profile.template",
+        entity_type="card_profile",
+        entity_id=profile.id,
+        company_id=profile.company_id,
+        old_data={"template_version_id": current.template_version_id},
+        new_data={"template_version_id": tv_id, "version_number": version.version_number},
         meta=meta,
     )
     await db.commit()

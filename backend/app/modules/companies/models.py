@@ -26,12 +26,13 @@ class Company(UUIDPkMixin, TimestampMixin, Base):
     address: Mapped[str | None] = mapped_column(String(500))
     tax_code: Mapped[str | None] = mapped_column(String(30))
     brand_settings: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
-    default_template_version_id: Mapped[uuid.UUID | None] = mapped_column(
+    # Mẫu mặc định (theo mẫu, luôn dùng version mới nhất đã phát hành).
+    default_template_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(
-            "card_template_versions.id",
+            "card_templates.id",
             use_alter=True,
-            name="fk_companies_default_template_version_id_card_template_versions",
+            name="fk_companies_default_template_id_card_templates",
         ),
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="ACTIVE")

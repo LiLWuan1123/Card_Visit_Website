@@ -20,9 +20,18 @@ from app.modules.profiles.service import append_version
 async def business_snapshot(db: AsyncSession, profile: CardProfile) -> dict:
     membership = await db.get(Membership, profile.membership_id)
     company = await db.get(Company, profile.company_id)
+    return await business_snapshot_for(db, membership, company, profile.brand_id)
+
+
+async def business_snapshot_for(
+    db: AsyncSession, membership: Membership, company: Company, brand_id: uuid.UUID | None
+) -> dict:
+    """Nhóm business từ membership/công ty (dùng cả khi xem trước hồ sơ chưa tạo)."""
     dept = await db.get(Department, membership.department_id) if membership.department_id else None
     pos = await db.get(Position, membership.position_id) if membership.position_id else None
-    brand = await db.get(Brand, profile.brand_id) if profile.brand_id else None
+    brand = await db.get(Brand, brand_id) if brand_id else None
+    if brand is not None and brand.company_id != company.id:
+        brand = None
     return {
         "company_name": company.display_name or company.name,
         "brand_name": brand.name if brand else None,

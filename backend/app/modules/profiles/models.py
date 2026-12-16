@@ -88,7 +88,7 @@ class ProfileVersion(UUIDPkMixin, CreatedAtMixin, Base):
     version_number: Mapped[int] = mapped_column(Integer, nullable=False)
     data: Mapped[dict] = mapped_column(JSONB, nullable=False)
     template_version_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("card_template_versions.id")
+        UUID(as_uuid=True), ForeignKey("card_template_versions.id"), index=True
     )
     source: Mapped[str] = mapped_column(String(20), nullable=False)
     restored_from_id: Mapped[uuid.UUID | None] = mapped_column(

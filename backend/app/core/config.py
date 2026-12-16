@@ -55,6 +55,18 @@ class Settings(BaseSettings):
     media_url_prefix: str = "/media"
     max_upload_mb: int = 5
 
+    # ---- Xuất PDF (Đợt 6) ----
+    # File PDF chứa dữ liệu cá nhân ⇒ lưu ngoài thư mục /media công khai, tải qua API.
+    private_root: str = "/app/private"
+    # Đường dẫn Chromium riêng (để trống = Chromium do `playwright install` cài).
+    pdf_chromium_path: str | None = None
+    # True: xuất hàng loạt chạy ngay trong request (test/dev không có worker).
+    export_inline: bool = False
+    # Số hồ sơ mỗi lần gọi Chromium khi xuất hàng loạt.
+    export_chunk_size: int = 50
+    # Giới hạn số hồ sơ trong một lần xuất.
+    export_max_profiles: int = 1000
+
     @model_validator(mode="after")
     def _check_production_secret(self):
         if self.app_env == "production" and (
