@@ -1,4 +1,4 @@
-"""Định nghĩa trường động toàn hệ thống + cấu hình riêng mỗi công ty (Đợt 4 dùng)."""
+"""Định nghĩa trường động toàn hệ thống + cấu hình riêng mỗi công ty."""
 
 import uuid
 
@@ -39,6 +39,8 @@ class FieldDefinition(UUIDPkMixin, TimestampMixin, Base):
     label_i18n: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
     validation_rules: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Thứ tự mặc định khi công ty chưa cấu hình display_order.
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
 class CompanyFieldSetting(TimestampMixin, Base):

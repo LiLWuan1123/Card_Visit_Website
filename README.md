@@ -221,3 +221,40 @@ Cấu hình thêm (đều có mặc định, xem `backend/app/core/config.py`): 
    `INACTIVE` bị ẩn với nhân viên. Xử lý QR/hồ sơ khi nghỉ việc (offboard) làm ở Đợt 4–5.
 7. Màn hình "Cài đặt hệ thống" (thời gian lưu IP, giới hạn upload) chuyển sang Đợt 5 cùng báo cáo QR; hiện cấu hình
    qua biến môi trường.
+
+## Hồ sơ danh thiếp và phiên bản (Đợt 4)
+
+| Màn hình | Ai dùng | Nội dung |
+|----------|---------|----------|
+| `/my-cards` | Mọi người | Danh thiếp của tôi ở mọi công ty; nút tạo cho công ty chưa có hồ sơ |
+| `/my-cards/new?company=` · `/my-cards/{id}/edit` | Nhân viên | Form 5 bước: Cá nhân → Công ty → Liên hệ → Bổ sung → Hiển thị & hoàn tất. Dữ liệu nhập dở lưu ở `localStorage` tới khi bấm Hoàn tất |
+| `/my-cards/{id}` · `/profiles/{id}` | Chủ hồ sơ / Super Admin | Nội dung hiện tại, lịch sử phiên bản: xem, so sánh với bản hiện tại, khôi phục |
+| `/profiles` | Super Admin | Hồ sơ của công ty đang chọn (lọc phòng ban, trạng thái, tìm kiếm), tạo hồ sơ hộ, bật/tắt công khai, quyền sửa, thương hiệu, khóa/lưu trữ |
+| `/profile-fields` | Super Admin | Cấu hình trường theo công ty: bật/tắt, bắt buộc, hiện trên danh thiếp / trang QR, nhân viên được sửa, thứ tự, giá trị mặc định; thêm trường mới |
+
+Quy tắc nghiệp vụ:
+
+- Mỗi người tối đa **1 hồ sơ mỗi công ty** (`UNIQUE(membership_id)`, trùng ⇒ 409 `PROFILE_ALREADY_EXISTS`).
+- **Không phê duyệt**: tạo xong là hồ sơ `ACTIVE`, công khai, QR `ACTIVE` (token 128 bit). Mỗi lần lưu tạo phiên bản mới
+  bất biến và hiển thị ngay; QR giữ nguyên.
+- Khóa lạc quan: `PUT /profiles/{id}` và khôi phục gửi `lock_version`; lệch ⇒ 409 `PROFILE_VERSION_CONFLICT`
+  (`details.lock_version` là số mới nhất). Lưu mà không đổi gì ⇒ 422 `PROFILE_NO_CHANGES`.
+- Nhóm `business` (công ty, thương hiệu, phòng ban, chức danh, mã NV, địa chỉ) luôn do hệ thống điền từ tổ chức,
+  dữ liệu gửi lên bị bỏ qua. Khôi phục bản cũ cũng giữ `business` hiện tại.
+- Kiểm tra dữ liệu theo cấu hình công ty: trường tắt bị bỏ, khóa lạ ⇒ `UNKNOWN_FIELD`, thiếu trường bắt buộc / sai định
+  dạng (email, SĐT, URL http(s), lựa chọn, độ dài) ⇒ 422 `PROFILE_VALIDATION_FAILED` với `details.fields = {field_key: mã lỗi}`.
+- Trường "nhân viên không được sửa": nhân viên gửi giá trị khác thì hệ thống giữ giá trị cũ (khi tạo: giá trị mặc định).
+- Hiển thị từng trường (`visibility.{key}.card/public`): nhân viên tắt được, không bật được khi công ty đã tắt.
+- Nhân viên sửa khi: là chủ hồ sơ, còn làm việc ở công ty, hồ sơ `ACTIVE` và `employee_can_edit = true`.
+  Super Admin sửa mọi hồ sơ chưa `ARCHIVED`. Hồ sơ người khác ⇒ 404.
+
+### Ghi chú thiết kế phát sinh ở Đợt 4
+
+1. Migration `0003_profile_fields`: thêm `field_definitions.sort_order` và nạp 21 trường hệ thống theo
+   `docs/database-design.md` mục 5. Họ tên luôn bật và bắt buộc (422 `FIELD_ALWAYS_REQUIRED`).
+2. Trường mới (`POST /field-definitions`) dùng chung cho mọi công ty, mặc định bật và không bắt buộc; công ty nào không
+   dùng thì tắt ở `/profile-fields`. Chưa có xóa trường để giữ nguyên dữ liệu các phiên bản cũ.
+3. `GET /companies/{id}/profile-fields` trả kèm danh sách thương hiệu đang hoạt động để form chọn thương hiệu
+   (nhân viên không gọi được API thương hiệu của Super Admin).
+4. Nhân viên được chọn thương hiệu khi tạo/sửa hồ sơ (theo workflow W4); Super Admin đổi ở màn hình hồ sơ ⇒ phiên bản `ORG_SYNC`.
+5. Chọn mẫu danh thiếp và xem trước 2 mặt (bước 4 của W4) chuyển sang Đợt 6 cùng module mẫu; `template_version_id` hiện để trống.

@@ -7,13 +7,14 @@ phiên bản mới (source ORG_SYNC) ⇒ danh thiếp cập nhật ngay và vẫ
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.companies.models import Company
 from app.modules.memberships.models import Membership
 from app.modules.organization.models import Brand, Department, Position
 from app.modules.profiles.models import CardProfile, ProfileVersion
+from app.modules.profiles.service import append_version
 
 
 async def business_snapshot(db: AsyncSession, profile: CardProfile) -> dict:
@@ -56,27 +57,15 @@ async def sync_profiles(
         business = {**old_business, **await business_snapshot(db, profile)}
         if business == old_business:
             continue
-        next_number = (
-            await db.scalar(
-                select(func.max(ProfileVersion.version_number)).where(
-                    ProfileVersion.profile_id == profile.id
-                )
-            )
-            or 0
-        ) + 1
-        version = ProfileVersion(
-            profile_id=profile.id,
-            version_number=next_number,
+        await append_version(
+            db,
+            profile,
             data={**current.data, "business": business},
-            template_version_id=current.template_version_id,
             source="ORG_SYNC",
+            actor_id=actor_id,
             change_note="Cập nhật thông tin tổ chức",
-            created_by=actor_id,
+            template_version_id=current.template_version_id,
         )
-        db.add(version)
-        await db.flush()
-        profile.current_version_id = version.id
-        profile.lock_version += 1
         updated += 1
     await db.flush()
     return updated

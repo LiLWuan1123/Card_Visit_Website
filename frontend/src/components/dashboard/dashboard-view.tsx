@@ -8,7 +8,7 @@ import { useApi } from "@/lib/hooks";
 import type { HealthResponse } from "@/lib/api";
 import type { DashboardData } from "@/lib/types";
 
-const CURRENT_PHASE = 3;
+const CURRENT_PHASE = 4;
 
 function Stat({ icon: Icon, label, value, sub }: { icon: typeof Users; label: string; value: number | string; sub?: string }) {
   return (
