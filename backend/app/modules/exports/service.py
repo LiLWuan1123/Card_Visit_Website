@@ -356,10 +356,24 @@ async def run_export(db: AsyncSession, export_id: uuid.UUID) -> CardExport:
         now = datetime.now(UTC)
         rel = Path("exports") / f"{now:%Y}" / f"{now:%m}" / f"{export.id}.pdf"
         target = Path(settings.private_root) / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(parts[0] if len(parts) == 1 else merge_pdfs(parts))
-        export.file_path = rel.as_posix()
-        export.status = "DONE"
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(parts[0] if len(parts) == 1 else merge_pdfs(parts))
+        except OSError as exc:
+            # Thường do thư mục PRIVATE_ROOT không ghi được (quyền volume Docker).
+            log.error(
+                "export_write_failed", export_id=str(export.id), path=str(target), error=str(exc)
+            )
+            export.status = "FAILED"
+            export.error_message = f"Không lưu được file PDF: {exc}"[:500]
+            for item in items:
+                if item.status == "OK":
+                    item.status, item.error_code = "FAILED", "WRITE_ERROR"
+            export.success_records = 0
+            export.failed_records = len(items)
+        else:
+            export.file_path = rel.as_posix()
+            export.status = "DONE"
     else:
         export.status = "FAILED"
         export.error_message = export.error_message or "Không render được hồ sơ nào"

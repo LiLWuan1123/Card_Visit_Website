@@ -334,5 +334,9 @@ Quy tắc nghiệp vụ:
    cấp ở màn hình vai trò). Nhân viên vẫn chọn/đổi mẫu và xem trước.
 3. Image Docker backend cài Chromium headless shell + font Noto/Liberation/DejaVu (đủ tiếng Việt). Chạy test ngoài Docker:
    đặt `PDF_CHROMIUM_PATH` tới Chromium có sẵn.
+   Thư mục `/app/media` và `/app/private` được tạo sẵn trong image và thuộc user `app`, để volume Docker gắn vào ghi được
+   (trước đây ở môi trường dev chúng thuộc root nên lưu PDF báo `Permission denied`). Sau khi cập nhật, build lại:
+   `docker compose up -d --build backend worker`. Nếu xuất PDF vẫn báo `Không lưu được file PDF`, sửa quyền volume cũ:
+   `docker compose run --rm -u root backend chown -R app:app /app/media /app/private`.
 4. Xem trước dùng `POST /templates/preview` trả HTML hoàn chỉnh, hiển thị trong iframe sandbox.
 
