@@ -178,29 +178,18 @@ async def test_admin_reset_password_forces_new_password(make_client, world):
     assert blocked.json()["error"]["code"] == "PASSWORD_CHANGE_REQUIRED"
     assert (await emp_c.get(f"{API}/auth/me", headers=h)).json()["must_change_password"] is True
 
-    wrong = await emp_c.post(
-        f"{API}/auth/change-password",
-        headers=h,
-        json={"current_password": "khongdung1", "new_password": "MoiMoi2026"},
-    )
-    assert wrong.json()["error"]["code"] == "CURRENT_PASSWORD_INVALID"
+    # Đang buộc đổi: chỉ cần mật khẩu mới, không hỏi mật khẩu hiện tại.
     weak = await emp_c.post(
-        f"{API}/auth/change-password",
-        headers=h,
-        json={"current_password": temp, "new_password": "ngan"},
+        f"{API}/auth/change-password", headers=h, json={"new_password": "ngan"}
     )
     assert weak.status_code == 422
     same = await emp_c.post(
-        f"{API}/auth/change-password",
-        headers=h,
-        json={"current_password": temp, "new_password": temp},
+        f"{API}/auth/change-password", headers=h, json={"new_password": temp}
     )
     assert same.json()["error"]["code"] == "PASSWORD_REUSED"
 
     ok = await emp_c.post(
-        f"{API}/auth/change-password",
-        headers=h,
-        json={"current_password": temp, "new_password": "MoiMoi2026"},
+        f"{API}/auth/change-password", headers=h, json={"new_password": "MoiMoi2026"}
     )
     assert ok.status_code == 200
     assert ok.json()["password_change_required"] is False
@@ -249,3 +238,26 @@ async def test_admin_lock_and_email_change_revoke_sessions(make_client, world):
     await login(emp_c, new_email)
     async with SessionLocal() as db:
         assert (await db.get(User, world.emp_b.id)).status == "ACTIVE"
+
+
+async def test_voluntary_change_password_requires_current(make_client):
+    user = await create_user(f"tudoi-{suffix()}@test.vn")
+    c = make_client()
+    res = await c.post(f"{API}/auth/login", json={"email": user.email, "password": PASSWORD})
+    h = {"Authorization": f"Bearer {res.json()['access_token']}"}
+    missing = await c.post(
+        f"{API}/auth/change-password", headers=h, json={"new_password": "MoiMoi2026"}
+    )
+    assert missing.json()["error"]["code"] == "CURRENT_PASSWORD_INVALID"
+    wrong = await c.post(
+        f"{API}/auth/change-password",
+        headers=h,
+        json={"current_password": "khongdung1", "new_password": "MoiMoi2026"},
+    )
+    assert wrong.json()["error"]["code"] == "CURRENT_PASSWORD_INVALID"
+    ok = await c.post(
+        f"{API}/auth/change-password",
+        headers=h,
+        json={"current_password": PASSWORD, "new_password": "MoiMoi2026"},
+    )
+    assert ok.status_code == 200

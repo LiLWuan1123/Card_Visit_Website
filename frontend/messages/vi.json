@@ -87,7 +87,8 @@
     "passwordMismatch": "Mật khẩu nhập lại không khớp",
     "changePasswordSubmit": "Đổi mật khẩu",
     "changePasswordTitle": "Tạo mật khẩu mới",
-    "changePasswordHelp": "Sau khi đổi, các phiên đăng nhập khác sẽ bị đăng xuất."
+    "changePasswordHelp": "Sau khi đổi, các phiên đăng nhập khác sẽ bị đăng xuất.",
+    "switchAccount": "Đăng nhập bằng tài khoản khác"
   },
   "PublicCard": {
     "title": "Danh thiếp",

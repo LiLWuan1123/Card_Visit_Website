@@ -16,7 +16,9 @@ class TokenResponse(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    # Bỏ trống khi đang buộc đổi mật khẩu (sau khi Super Admin đặt lại): phiên đăng nhập
+    # bằng mật khẩu tạm đã đủ xác thực. Tự đổi mật khẩu thì vẫn bắt buộc.
+    current_password: str | None = Field(default=None, max_length=128)
     new_password: str = Field(min_length=1, max_length=128)
 
 

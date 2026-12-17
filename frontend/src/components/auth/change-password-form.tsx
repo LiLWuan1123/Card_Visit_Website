@@ -20,6 +20,7 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     if (auth.status === "anonymous") router.replace("/login");
@@ -28,6 +29,17 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
   if (auth.status !== "authenticated") return <LoadingBlock />;
 
   const mismatch = confirm.length > 0 && next !== confirm;
+  // Đang dùng mật khẩu tạm do Super Admin cấp: phiên đăng nhập đã xác thực, không hỏi lại mật khẩu hiện tại.
+  const forced = !!auth.me?.must_change_password;
+
+  async function onSwitchAccount() {
+    setLeaving(true);
+    try {
+      await auth.logout();
+    } finally {
+      router.replace("/login");
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +50,7 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
       const token = await api<TokenResponse>("/auth/change-password", {
         method: "POST",
         noCompany: true,
-        json: { current_password: current, new_password: next },
+        json: forced ? { new_password: next } : { current_password: current, new_password: next },
       });
       setTokens(token);
       await auth.reload();
@@ -53,13 +65,15 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
-      {auth.me?.must_change_password && <Alert tone="warning">{t("mustChangeNotice")}</Alert>}
+      {forced && <Alert tone="warning">{t("mustChangeNotice")}</Alert>}
       {error && <Alert>{error}</Alert>}
-      <Field label={t("currentPassword")} required>
-        {(id) => (
-          <Input id={id} type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
-        )}
-      </Field>
+      {!forced && (
+        <Field label={t("currentPassword")} required>
+          {(id) => (
+            <Input id={id} type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          )}
+        </Field>
+      )}
       <Field label={t("newPassword")} hint={t("passwordRule")} required>
         {(id) => (
           <Input id={id} type="password" autoComplete="new-password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} />
@@ -70,9 +84,21 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
           <Input id={id} type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         )}
       </Field>
-      <Button type="submit" className="w-full" loading={submitting} disabled={!current || !next || next !== confirm}>
+      <Button type="submit" className="w-full" loading={submitting} disabled={(!forced && !current) || !next || next !== confirm}>
         {t("changePasswordSubmit")}
       </Button>
+      {!onDone && (
+        <p className="text-center">
+          <button
+            type="button"
+            className="text-sm font-medium text-blue-600 hover:underline disabled:opacity-50"
+            onClick={onSwitchAccount}
+            disabled={leaving}
+          >
+            {t("switchAccount")}
+          </button>
+        </p>
+      )}
     </form>
   );
 }
