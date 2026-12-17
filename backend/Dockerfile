@@ -12,10 +12,11 @@ COPY pyproject.toml ./
 RUN mkdir app && touch app/__init__.py && pip install . && rm -rf app build *.egg-info
 
 # Chromium headless cho xuất PDF danh thiếp (Playwright) + font có đủ dấu tiếng Việt.
+# libatomic1: Node đi kèm Playwright (bản mới) cần thư viện này, image slim không có sẵn.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN playwright install --with-deps --only-shell chromium \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends fonts-noto-core fonts-liberation fonts-dejavu-core \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 fonts-noto-core fonts-liberation fonts-dejavu-core \
+    && playwright install --with-deps --only-shell chromium \
     && rm -rf /var/lib/apt/lists/* \
     && chmod -R a+rX /ms-playwright
 
