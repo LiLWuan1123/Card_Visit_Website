@@ -550,3 +550,26 @@ async def test_reports_overview(as_admin, as_emp_a, world):
     res = await as_admin.get(f"{API}/reports/overview")
     assert res.status_code == 200 and len(res.json()["companies"]) >= 2
     assert (await as_emp_a.get(f"{API}/reports/overview")).status_code == 403
+
+
+async def test_export_fails_cleanly_when_pdf_folder_not_writable(
+    as_admin, as_emp_a, world, chromium, tmp_path, monkeypatch
+):
+    """Thư mục lưu PDF không ghi được (vd. volume thuộc root) ⇒ lô FAILED có lý do, không 500."""
+    from app.core.config import get_settings
+
+    blocker = tmp_path / "not-a-dir"
+    blocker.write_text("x")
+    monkeypatch.setattr(get_settings(), "private_root", str(blocker))
+
+    p = await create(as_emp_a, world.company_a.id)
+    res = await as_admin.post(
+        f"{API}/exports/cards",
+        json={"company_id": str(world.company_a.id), "profile_ids": [p["id"]]},
+    )
+    assert res.status_code == 201, res.text
+    export = res.json()
+    assert export["status"] == "FAILED"
+    assert export["error_message"].startswith("Không lưu được file PDF")
+    assert export["success_records"] == 0 and export["failed_records"] == 1
+    assert export["items"][0]["error_code"] == "WRITE_ERROR"

@@ -58,8 +58,19 @@ async def html_to_pdf(documents: Sequence[str], spec: PrintSpec) -> list[bytes]:
     except PdfRenderError:
         raise
     except Exception as exc:
-        raise PdfRenderError(str(exc)[:300]) from exc
+        raise PdfRenderError(_summarize(exc)) from exc
     return out
+
+
+def _summarize(exc: Exception) -> str:
+    """Rút gọn lỗi Playwright nhưng giữ dòng đầu và các dòng log lỗi của trình duyệt
+    (lý do thật thường nằm ở cuối, sau danh sách tham số dòng lệnh rất dài)."""
+    lines = [ln.strip().lstrip("- ") for ln in str(exc).splitlines() if ln.strip()]
+    if not lines:
+        return type(exc).__name__
+    errs = [ln[:300] for ln in lines[1:] if "[err]" in ln or "error" in ln.lower()]
+    keep = [lines[0][:300], *errs]
+    return "\n".join(dict.fromkeys(keep))[:1500]
 
 
 def merge_pdfs(parts: Sequence[bytes]) -> bytes:
