@@ -197,11 +197,21 @@ def validate_new_password(new_password: str, *, old_password: str | None = None)
 
 
 async def change_password(
-    db: AsyncSession, user: User, current: str, new: str, meta: RequestMeta
+    db: AsyncSession, user: User, current: str | None, new: str, meta: RequestMeta
 ) -> tuple[str, str]:
-    if not verify_password(user.password_hash, current):
-        raise BusinessRuleError("Mật khẩu hiện tại không đúng", code="CURRENT_PASSWORD_INVALID")
-    validate_new_password(new, old_password=current)
+    if user.must_change_password and not current:
+        # Đang dùng mật khẩu tạm: phiên hiện tại đã xác thực bằng nó, không hỏi lại.
+        validate_new_password(new)
+        if verify_password(user.password_hash, new):
+            raise BusinessRuleError(
+                "Mật khẩu mới phải khác mật khẩu hiện tại", code="PASSWORD_REUSED"
+            )
+    else:
+        if not current or not verify_password(user.password_hash, current):
+            raise BusinessRuleError(
+                "Mật khẩu hiện tại không đúng", code="CURRENT_PASSWORD_INVALID"
+            )
+        validate_new_password(new, old_password=current)
     user.password_hash = hash_password(new)
     user.must_change_password = False
     await revoke_all_sessions(db, user, bump_token_version=True)

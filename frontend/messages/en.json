@@ -87,7 +87,8 @@
     "passwordMismatch": "Passwords do not match",
     "changePasswordSubmit": "Change password",
     "changePasswordTitle": "Create a new password",
-    "changePasswordHelp": "Other sessions will be signed out after the change."
+    "changePasswordHelp": "Other sessions will be signed out after the change.",
+    "switchAccount": "Sign in with a different account"
   },
   "PublicCard": {
     "title": "Business card",
